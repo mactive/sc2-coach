@@ -1,0 +1,26 @@
+[package]
+name = "sc2-protoss-coach"
+version = "1.0.0"
+description = "StarCraft II Protoss Real-Time Tactical HUD Overlay & Multimodal AI Coach"
+authors = ["SC2 Coach"]
+edition = "2021"
+
+[lib]
+name = "sc2_protoss_coach_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["time", "sync"] }
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+xcap = "0.8"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-global-shortcut = "2"

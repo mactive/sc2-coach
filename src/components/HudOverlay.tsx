@@ -1,0 +1,441 @@
+import React from 'react';
+import {
+  AlertTriangle,
+  Brain,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Lock,
+  Radio,
+  ShieldAlert,
+  Sparkles,
+  Unlock,
+  Users,
+  Wrench,
+  Zap,
+} from 'lucide-react';
+import {
+  BuildOrder,
+  CoachSettings,
+  Sc2GameState,
+  StepCategory,
+  VisionAnalysisResult,
+} from '../types/coach';
+import { startOverlayDrag } from '../services/tauriBridge';
+import { formatGameTime } from '../utils/time';
+
+interface HudOverlayProps {
+  build: BuildOrder | undefined;
+  gameState: Sc2GameState;
+  settings: CoachSettings;
+  completedUpgrades: Record<string, boolean>;
+  onToggleUpgrade?: (upgradeId: string) => void;
+  latestVision: VisionAnalysisResult | null;
+  visionLoading: boolean;
+  visionError: string | null;
+  activeMacroAlert: { text: string; triggeredAt: number } | null;
+  isLocked: boolean;
+  onToggleLock?: () => void;
+  onTriggerVision?: () => void;
+  isStandaloneWindow?: boolean;
+}
+
+const CATEGORY_META: Record<
+  StepCategory,
+  { label: string; badgeClass: string; icon: React.ReactNode }
+> = {
+  build: {
+    label: '建筑',
+    badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+    icon: <Wrench className="w-3 h-3" />,
+  },
+  worker: {
+    label: '农民',
+    badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+    icon: <Users className="w-3 h-3" />,
+  },
+  scout: {
+    label: '侦查',
+    badgeClass: 'bg-amber-500/25 text-amber-300 border-amber-400/50',
+    icon: <Eye className="w-3 h-3" />,
+  },
+  upgrade: {
+    label: '升级',
+    badgeClass: 'bg-purple-500/25 text-purple-300 border-purple-400/50',
+    icon: <Sparkles className="w-3 h-3" />,
+  },
+  timing: {
+    label: '关键点',
+    badgeClass: 'bg-rose-500/25 text-rose-300 border-rose-400/50',
+    icon: <Zap className="w-3 h-3" />,
+  },
+  macro: {
+    label: '运营',
+    badgeClass: 'bg-teal-500/20 text-teal-300 border-teal-400/40',
+    icon: <Radio className="w-3 h-3" />,
+  },
+};
+
+export const HudOverlay: React.FC<HudOverlayProps> = ({
+  build,
+  gameState,
+  settings,
+  completedUpgrades,
+  onToggleUpgrade,
+  latestVision,
+  visionLoading,
+  visionError,
+  activeMacroAlert,
+  isLocked,
+  onToggleLock,
+  onTriggerVision,
+  isStandaloneWindow = false,
+}) => {
+  const nowSec = gameState.displayTime;
+  const sortedSteps = build
+    ? [...build.steps].sort((a, b) => a.timeSec - b.timeSec)
+    : [];
+
+  // Current step: first step whose timeSec >= nowSec - 8 (stay visible briefly while executing)
+  const currentIdx = sortedSteps.findIndex((s) => s.timeSec >= nowSec - 8);
+  const effectiveIdx = currentIdx === -1 ? Math.max(0, sortedSteps.length - 1) : currentIdx;
+  const activeStep = sortedSteps[effectiveIdx];
+  const upcomingSteps = sortedSteps.slice(
+    effectiveIdx + 1,
+    effectiveIdx + (settings.overlay.compactMode ? 3 : 4)
+  );
+
+  // Active enemy timing threat within [-22s, +24s]
+  const activeThreat = build?.enemyThreats.find(
+    (t) => nowSec >= t.timeSec - 22 && nowSec <= t.timeSec + 24
+  );
+
+  // Overdue upgrades that haven't been checked off
+  const overdueUpgrades =
+    build?.keyUpgrades.filter(
+      (u) => !completedUpgrades[u.id] && nowSec >= u.targetSec + 8
+    ) ?? [];
+
+  const sourceLabel =
+    gameState.source === 'sc2-live'
+      ? 'SC2 实时同步'
+      : gameState.source === 'simulator'
+      ? '模拟对局'
+      : gameState.source === 'manual'
+      ? '手动计时'
+      : '等待 SC2';
+
+  const sourceDotColor =
+    gameState.source === 'sc2-live'
+      ? 'bg-emerald-400'
+      : gameState.source === 'simulator'
+      ? 'bg-cyan-400'
+      : gameState.source === 'manual'
+      ? 'bg-amber-400'
+      : 'bg-slate-500';
+
+  const countdownSec = activeStep ? Math.ceil(activeStep.timeSec - nowSec) : 0;
+
+  return (
+    <div
+      style={{
+        backgroundColor: `rgba(8, 13, 25, ${settings.overlay.opacity})`,
+      }}
+      className={`w-full rounded-xl border ${
+        isLocked
+          ? 'border-cyan-500/40'
+          : 'border-amber-400/60 shadow-[0_0_24px_rgba(234,179,8,0.18)]'
+      } backdrop-blur-md text-slate-100 overflow-hidden flex flex-col ${
+        isStandaloneWindow ? 'min-h-screen' : 'shadow-2xl'
+      }`}
+    >
+      {/* Top Drag Header */}
+      <div
+        onMouseDown={() => {
+          if (isStandaloneWindow && !isLocked) {
+            void startOverlayDrag();
+          }
+        }}
+        className={`px-3 py-2 bg-gradient-to-r from-slate-900/95 via-slate-900/90 to-sky-950/90 border-b border-slate-700/70 flex items-center justify-between gap-2 ${
+          isStandaloneWindow && !isLocked ? 'cursor-move' : ''
+        }`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-xs tracking-wide shrink-0">
+            {build?.matchup ?? 'Pv?'}
+          </span>
+          <div className="flex items-center gap-1.5 text-xs text-slate-300 truncate">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${sourceDotColor}`} />
+            <span className="truncate">{sourceLabel}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 font-mono text-lg font-extrabold text-cyan-300 tracking-wider">
+            <Clock className="w-4 h-4 text-amber-400" />
+            {formatGameTime(nowSec)}
+          </div>
+          {onToggleLock && (
+            <button
+              onClick={onToggleLock}
+              title={isLocked ? '已开启鼠标穿透 (按 F8 解锁拖动)' : '点击锁定鼠标穿透 (F8)'}
+              className={`p-1 rounded border text-xs transition ${
+                isLocked
+                  ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300'
+                  : 'bg-amber-500/20 border-amber-400/60 text-amber-300 hover:bg-amber-500/30'
+              }`}
+            >
+              {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Build title + Hotkey hint */}
+      <div className="px-3 py-1.5 bg-slate-950/50 border-b border-slate-800/70 flex items-center justify-between text-[11px]">
+        <span className="text-amber-200/90 font-medium truncate pr-2">
+          {build?.name ?? '未选择战术'}
+        </span>
+        <span className="text-slate-400 font-mono shrink-0">
+          F8穿透 · F9识图
+        </span>
+      </div>
+
+      <div className="p-2.5 space-y-2.5 flex-1 overflow-y-auto">
+        {/* Live Macro Reminder Pulse Strip */}
+        {settings.overlay.showMacroBar && activeMacroAlert && (
+          <div className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-between animate-pulse">
+            <div className="flex items-center gap-1.5 text-emerald-200 text-xs font-bold">
+              <Users className="w-3.5 h-3.5 text-emerald-300" />
+              <span>运营提醒：{activeMacroAlert.text}</span>
+            </div>
+            <span className="text-[10px] text-emerald-300/80 font-mono">MACRO</span>
+          </div>
+        )}
+
+        {/* Enemy Timing Threat Banner */}
+        {settings.overlay.showThreats && activeThreat && (
+          <div
+            className={`p-2.5 rounded-lg border ${
+              activeThreat.severity === 'danger'
+                ? 'bg-rose-950/75 border-rose-500/80 text-rose-100'
+                : 'bg-amber-950/70 border-amber-500/75 text-amber-100'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <div className="flex items-center gap-1.5 font-bold text-xs">
+                <ShieldAlert className="w-4 h-4 shrink-0 text-rose-400" />
+                <span>{activeThreat.title}</span>
+              </div>
+              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-black/35">
+                {formatGameTime(activeThreat.timeSec)}
+              </span>
+            </div>
+            <p className="text-[11px] opacity-90 leading-snug">
+              <span className="font-semibold text-amber-300">应对：</span>
+              {activeThreat.response}
+            </p>
+          </div>
+        )}
+
+        {/* Active Step Hero Card */}
+        {activeStep ? (
+          <div
+            className={`p-3 rounded-lg border bg-gradient-to-br from-slate-900/95 to-sky-950/60 ${
+              activeStep.critical || (countdownSec <= 5 && countdownSec >= -3)
+                ? 'border-amber-400/85 hud-pulse-gold'
+                : 'border-cyan-500/50'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                  {formatGameTime(activeStep.timeSec)}
+                </span>
+                <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">
+                  {activeStep.supply} 人口
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                    CATEGORY_META[activeStep.category].badgeClass
+                  }`}
+                >
+                  {CATEGORY_META[activeStep.category].icon}
+                  {CATEGORY_META[activeStep.category].label}
+                </span>
+              </div>
+              <span
+                className={`font-mono text-xs font-bold ${
+                  countdownSec <= 0
+                    ? 'text-emerald-300'
+                    : countdownSec <= 5
+                    ? 'text-amber-300'
+                    : 'text-slate-300'
+                }`}
+              >
+                {countdownSec > 0 ? `-${countdownSec}s` : '立刻执行!'}
+              </span>
+            </div>
+
+            <div className="text-sm font-bold text-white leading-snug mb-1">
+              {activeStep.title}
+            </div>
+            {!settings.overlay.compactMode && (
+              <p className="text-xs text-slate-300 leading-relaxed">{activeStep.detail}</p>
+            )}
+          </div>
+        ) : (
+          <div className="p-3 rounded-lg border border-slate-700/60 bg-slate-900/60 text-xs text-slate-400 text-center">
+            当前战术暂无步骤，请在控制台添加
+          </div>
+        )}
+
+        {/* Upcoming Queue */}
+        {upcomingSteps.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold px-0.5">
+              接下来节点
+            </div>
+            {upcomingSteps.map((step) => {
+              const delta = Math.max(0, Math.ceil(step.timeSec - nowSec));
+              return (
+                <div
+                  key={step.id}
+                  className="px-2.5 py-1.5 rounded-md bg-slate-900/75 border border-slate-800/80 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-mono text-[11px] text-slate-400 shrink-0">
+                      {formatGameTime(step.timeSec)}
+                    </span>
+                    <span className="font-mono text-[11px] text-cyan-300/90 shrink-0">
+                      [{step.supply}]
+                    </span>
+                    <span className="text-slate-200 truncate">{step.title}</span>
+                  </div>
+                  <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                    +{delta}s
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Key Upgrades Checklist */}
+        {build && build.keyUpgrades.length > 0 && (
+          <div className="pt-1 border-t border-slate-800/80">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                关键科技/升级防遗忘
+              </span>
+              {overdueUpgrades.length > 0 && (
+                <span className="text-[10px] text-rose-400 font-bold animate-pulse">
+                  {overdueUpgrades.length} 项到点未确认!
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {build.keyUpgrades.map((u) => {
+                const done = !!completedUpgrades[u.id];
+                const overdue = !done && nowSec >= u.targetSec + 8;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => onToggleUpgrade?.(u.id)}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] border transition ${
+                      done
+                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 line-through opacity-75'
+                        : overdue
+                        ? 'bg-rose-500/25 border-rose-400 text-rose-200 font-bold animate-pulse'
+                        : 'bg-slate-900/80 border-slate-700 text-slate-300 hover:border-cyan-400'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                    <span>{u.name}</span>
+                    <span className="font-mono text-[10px] opacity-75">
+                      {formatGameTime(u.targetSec)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Multimodal Vision AI Coach Card */}
+        {settings.overlay.showVisionCard && (
+          <div className="p-2.5 rounded-lg bg-indigo-950/55 border border-indigo-500/45 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-200">
+                <Brain className="w-3.5 h-3.5 text-cyan-300" />
+                <span>AI 视觉战术识别</span>
+              </div>
+              {onTriggerVision && !isLocked && (
+                <button
+                  onClick={onTriggerVision}
+                  disabled={visionLoading}
+                  className="px-2 py-0.5 rounded text-[10px] font-semibold bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 disabled:opacity-50"
+                >
+                  {visionLoading ? '分析中...' : '立即识图 (F9)'}
+                </button>
+              )}
+            </div>
+
+            {visionLoading && (
+              <div className="text-xs text-cyan-300 animate-pulse">
+                正在截屏并调用多模态大模型分析局势...
+              </div>
+            )}
+
+            {visionError && !visionLoading && (
+              <div className="text-[11px] text-rose-300 flex items-start gap-1">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{visionError}</span>
+              </div>
+            )}
+
+            {latestVision && !visionLoading && (
+              <div className="space-y-1 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-amber-300 font-bold leading-snug">
+                    💡 {latestVision.immediateAdvice}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase shrink-0 ${
+                      latestVision.threatLevel === 'critical' || latestVision.threatLevel === 'high'
+                        ? 'bg-rose-500/30 text-rose-200 border border-rose-400/60'
+                        : 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
+                    }`}
+                  >
+                    {latestVision.threatLevel}
+                  </span>
+                </div>
+                <div className="text-slate-300">
+                  <span className="text-slate-400">敌方判断：</span>
+                  {latestVision.enemyStrategyGuess}
+                </div>
+                <div className="text-slate-300">
+                  <span className="text-slate-400">预计进攻：</span>
+                  <span className="text-rose-300 font-semibold">
+                    {latestVision.predictedAttackTiming}
+                  </span>
+                </div>
+                <div className="text-slate-300">
+                  <span className="text-slate-400">运营状态：</span>
+                  {latestVision.supplyStatus} · {latestVision.resourceWarning}
+                </div>
+              </div>
+            )}
+
+            {!latestVision && !visionLoading && !visionError && (
+              <div className="text-[11px] text-slate-400">
+                侦查到敌方建筑或想检查卡钱/卡人口时，按 <kbd className="px-1 bg-slate-800 rounded text-cyan-300">F9</kbd> 让大模型看图分析并语音播报。
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

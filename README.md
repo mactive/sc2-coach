@@ -1,0 +1,62 @@
+# SC2 Protoss Coach — 星际争霸2神族实时战术悬浮教练
+
+基于 **Tauri v2 (Rust) + React + TypeScript** 开发的极轻量级星际争霸2桌面实时教练程序，专为解决实战中**忘记补农民、忘记侦查、漏点关键科技升级、分不清对手战术与进攻时间点**而设计。
+
+## 核心特性
+
+1. **内置 3 套详细神族天梯标准战术（支持自由编排、修改、新增与 JSON 导入导出）**
+   - **PvT**：单 BG 速二矿 → 闪烁追猎防地雷/两船兵 → 转巨像/冲锋叉
+   - **PvZ**：二矿建筑学堵口 → 先知三开侦查骚扰 → 不朽/白球/冲锋叉 (CIA)
+   - **PvP**：稳健双 BG 双气防野建筑/光炮 → 速 VR 出 OB 反隐刀 → 闪烁不朽白球
+2. **Windows 最顶层透明穿透 HUD 悬浮窗**
+   - 独立悬浮窗常驻屏幕最顶层 (`alwaysOnTop`)，按 **`F8`** 一键开启/关闭鼠标穿透 (`set_ignore_cursor_events`)，实战操作完全不被遮挡。
+   - 零外挂风险：不读取游戏内存、不注入 DirectX 钩子。
+3. **实时游戏时间与对局状态感知**
+   - 自动轮询暴雪官方本地 Client API (`http://127.0.0.1:6119/game` & `/ui`)，实时同步游戏时钟，开局自动识别对手种族并切换对应 PvT / PvZ / PvP 战术！
+   - **防漏运营循环引擎**：定时循环语音+HUD 闪烁提醒「补农民 (Probe)」「拍星空加速」「提前补水晶」，并提供关键升级（折跃门、闪烁、一攻、冲锋等）超时催促与敌方关键进攻时间点预警。
+4. **多模态视觉大模型接入 (AI 看图辨战术)**
+   - 支持 **OpenAI 兼容接口**（GPT-4o-mini / 通义千问 Qwen-VL / 硅基流动 / 本地 Ollama）与 **Google Gemini API**（如 `gemini-2.5-flash`）。
+   - 游戏内按 **`F9`**（或开启定时自动截屏）调用 Rust 原生高速截屏并发送给大模型，实时读取人口、晶体矿堆积、空闲农民与侦查到的敌方建筑，给出**对手战术判断、预计进攻时间点与一句话语音应对建议**。
+5. **内置 SC2 对局模拟器（macOS / Windows 均可直接调试）**
+   - 无需启动星际2即可在 Mac 上模拟 PvT/PvZ/PvP 全流程时间轴、1x/2x/4x 变速调试语音播报、上传截图或生成模拟游戏帧测试 AI 识图。
+
+---
+
+## 游戏内全局热键
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `F8` | 锁定 / 解锁 HUD 悬浮窗鼠标穿透（先拖动到合适位置，再按 `F8` 锁定） |
+| `F9` | 一键截取游戏画面并让多模态大模型分析敌方战术与运营状态，并语音播报 |
+| `F7` | 手动计时器 / 对局模拟器 启动与暂停 |
+| `F6` | 临时隐藏 / 显示 HUD 悬浮窗 |
+
+## Windows 实战设置要点
+
+1. 打开《星际争霸2》→ **选项 → 图像 → 显示模式**，选择 **「窗口模式 (全屏)」**（无边框窗口模式），确保置顶 HUD 悬浮窗稳定覆盖在游戏画面最上层。
+2. 开局后程序会自动连接 `http://127.0.0.1:6119`，无需任何额外插件或启动参数。
+
+---
+
+## 开发与打包指南
+
+### 1. macOS 本地开发与模拟器调试（仅需 Node.js）
+
+```bash
+npm install
+npm run dev
+```
+
+打开浏览器访问 `http://localhost:1420` 即可使用完整控制台、战术编排器、对局模拟器、中文语音播报与 AI 识图调试台。  
+如果本机已安装 Rust (`rustup`)，可运行 `npm run tauri:dev` 同时拉起原生双窗口桌面端。
+
+### 2. Windows 一键运行或打包 `.exe`
+
+在 Windows 电脑上安装 [Node.js 20+](https://nodejs.org/) 和 [Rust (rustup)](https://rustup.rs/)（以及 Visual Studio C++ Build Tools）后：
+
+- 开发运行：双击运行 `scripts/windows-dev.bat`
+- 打包安装程序：双击运行 `scripts/windows-build.bat`，生成的 `.exe` / `.msi` 安装包位于 `src-tauri/target/release/bundle/`
+
+### 3. 免配置 Windows 环境自动打包 `.exe` (GitHub Actions)
+
+直接将本项目推送到 GitHub 仓库，`.github/workflows/build-windows.yml` 会自动在云端 Windows  runner 上编译并上传 `sc2-protoss-coach-windows`（包含 NSIS `.exe` 安装包、`.msi` 安装包及独立 `.exe` 可执行文件），在 GitHub Actions 页面直接下载即可！

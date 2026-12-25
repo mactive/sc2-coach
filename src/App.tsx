@@ -1,0 +1,758 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Brain,
+  LayoutList,
+  Settings,
+  Shield,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import {
+  BuildOrder,
+  CoachSettings,
+  Matchup,
+  Sc2GameState,
+  SharedCoachState,
+  VisionAnalysisResult,
+} from './types/coach';
+import {
+  loadActiveBuildId,
+  loadBuilds,
+  loadSettings,
+  resetBuildsToDefault,
+  saveActiveBuildId,
+  saveBuilds,
+  saveSettings,
+} from './services/storageService';
+import { voiceService } from './services/voiceService';
+import {
+  analyzeGameScreenshot,
+  generateMockSc2Screenshot,
+} from './services/visionService';
+import {
+  captureGameScreen,
+  emitCrossWindowEvent,
+  isTauriEnv,
+  listenCrossWindowEvent,
+  pollSc2ClientApi,
+  setOverlayClickThrough,
+  toggleOverlayVisibility,
+} from './services/tauriBridge';
+import { HudOverlay } from './components/HudOverlay';
+import { SimulatorBar } from './components/SimulatorBar';
+import { BuildEditor } from './components/BuildEditor';
+import { VisionCoachPanel } from './components/VisionCoachPanel';
+import { VoiceAndOverlaySettings } from './components/VoiceAndOverlaySettings';
+
+type MainTab = 'builds' | 'vision' | 'settings';
+
+const INITIAL_GAME_STATE: Sc2GameState = {
+  source: 'disconnected',
+  inGame: false,
+  isReplay: false,
+  displayTime: 0,
+  playerRace: 'Prot',
+  opponentRace: 'Terr',
+  detectedMatchup: null,
+  playerName: '',
+  opponentName: '',
+};
+
+const STATE_SYNC_EVENT = 'coach://state-sync';
+const BUILD_SYNC_EVENT = 'coach://builds-sync';
+const SETTINGS_SYNC_EVENT = 'coach://settings-sync';
+
+function OverlayWindowApp() {
+  const [builds, setBuilds] = useState<BuildOrder[]>(() => loadBuilds());
+  const [settings, setSettings] = useState<CoachSettings>(() => loadSettings());
+  const [shared, setShared] = useState<SharedCoachState>(() => ({
+    activeBuildId: loadActiveBuildId(loadBuilds()),
+    gameState: INITIAL_GAME_STATE,
+    completedUpgrades: {},
+    latestVision: null,
+    visionLoading: false,
+    visionError: null,
+    activeMacroAlert: null,
+    isOverlayLocked: false,
+  }));
+
+  useEffect(() => {
+    document.body.className = 'overlay-mode';
+
+    const unsubs: (() => void)[] = [];
+    void listenCrossWindowEvent<SharedCoachState>(STATE_SYNC_EVENT, (payload) => {
+      setShared(payload);
+    }).then((fn) => unsubs.push(fn));
+
+    void listenCrossWindowEvent<BuildOrder[]>(BUILD_SYNC_EVENT, (payload) => {
+      setBuilds(payload);
+    }).then((fn) => unsubs.push(fn));
+
+    void listenCrossWindowEvent<CoachSettings>(SETTINGS_SYNC_EVENT, (payload) => {
+      setSettings(payload);
+    }).then((fn) => unsubs.push(fn));
+
+    void listenCrossWindowEvent<boolean>('coach://overlay-lock-changed', (locked) => {
+      setShared((prev) => ({ ...prev, isOverlayLocked: locked }));
+    }).then((fn) => unsubs.push(fn));
+
+    // Also react to localStorage updates if windows share storage
+    const onStorage = () => {
+      setBuilds(loadBuilds());
+      setSettings(loadSettings());
+    };
+    window.addEventListener('storage', onStorage);
+
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      unsubs.forEach((fn) => fn());
+    };
+  }, []);
+
+  const activeBuild = useMemo(
+    () => builds.find((b) => b.id === shared.activeBuildId) ?? builds[0],
+    [builds, shared.activeBuildId]
+  );
+
+  return (
+    <div className="w-full h-full p-1">
+      <HudOverlay
+        build={activeBuild}
+        gameState={shared.gameState}
+        settings={settings}
+        completedUpgrades={shared.completedUpgrades}
+        latestVision={shared.latestVision}
+        visionLoading={shared.visionLoading}
+        visionError={shared.visionError}
+        activeMacroAlert={shared.activeMacroAlert}
+        isLocked={shared.isOverlayLocked}
+        onToggleLock={() => void setOverlayClickThrough(!shared.isOverlayLocked)}
+        onTriggerVision={() => void emitCrossWindowEvent('coach://hotkey', 'analyze_screen')}
+        isStandaloneWindow
+      />
+    </div>
+  );
+}
+
+function StudioWindowApp() {
+  const [builds, setBuilds] = useState<BuildOrder[]>(() => loadBuilds());
+  const [settings, setSettings] = useState<CoachSettings>(() => loadSettings());
+  const [activeBuildId, setActiveBuildId] = useState<string>(() =>
+    loadActiveBuildId(loadBuilds())
+  );
+  const [activeTab, setActiveTab] = useState<MainTab>('builds');
+
+  // Game & Simulator State
+  const [gameState, setGameState] = useState<Sc2GameState>(INITIAL_GAME_STATE);
+  const [simRunning, setSimRunning] = useState(false);
+  const [simSpeed, setSimSpeed] = useState(1);
+  const [simMatchup, setSimMatchup] = useState<Matchup>('PvT');
+
+  // Tracking & AI Coach State
+  const [completedUpgrades, setCompletedUpgrades] = useState<Record<string, boolean>>({});
+  const [latestVision, setLatestVision] = useState<VisionAnalysisResult | null>(null);
+  const [visionLoading, setVisionLoading] = useState(false);
+  const [visionError, setVisionError] = useState<string | null>(null);
+  const [activeMacroAlert, setActiveMacroAlert] = useState<{
+    text: string;
+    triggeredAt: number;
+  } | null>(null);
+  const [isOverlayLocked, setIsOverlayLocked] = useState(false);
+
+  // Refs for voice trigger deduplication
+  const firedStepsRef = useRef<Set<string>>(new Set());
+  const firedThreatsRef = useRef<Set<string>>(new Set());
+  const firedUpgradesRef = useRef<Set<string>>(new Set());
+  const lastLoopBucketRef = useRef<Record<string, number>>({});
+  const lastMatchSignatureRef = useRef<string>('');
+  const prevTimeRef = useRef<number>(0);
+
+  const activeBuild = useMemo(
+    () => builds.find((b) => b.id === activeBuildId) ?? builds[0],
+    [builds, activeBuildId]
+  );
+
+  useEffect(() => {
+    document.body.className = 'studio-mode';
+  }, []);
+
+  // Persist & sync builds/settings to overlay window
+  const handleUpdateBuilds = useCallback((next: BuildOrder[]) => {
+    setBuilds(next);
+    saveBuilds(next);
+    void emitCrossWindowEvent(BUILD_SYNC_EVENT, next);
+  }, []);
+
+  const handleSelectBuild = useCallback((id: string) => {
+    setActiveBuildId(id);
+    saveActiveBuildId(id);
+    firedStepsRef.current.clear();
+    firedThreatsRef.current.clear();
+    firedUpgradesRef.current.clear();
+    lastLoopBucketRef.current = {};
+    setCompletedUpgrades({});
+  }, []);
+
+  const handleUpdateSettings = useCallback((updater: (prev: CoachSettings) => CoachSettings) => {
+    setSettings((prev) => {
+      const next = updater(prev);
+      saveSettings(next);
+      void emitCrossWindowEvent(SETTINGS_SYNC_EVENT, next);
+      return next;
+    });
+  }, []);
+
+  // Sync live state to overlay window whenever state updates
+  useEffect(() => {
+    const payload: SharedCoachState = {
+      activeBuildId,
+      gameState,
+      completedUpgrades,
+      latestVision,
+      visionLoading,
+      visionError,
+      activeMacroAlert,
+      isOverlayLocked,
+    };
+    void emitCrossWindowEvent(STATE_SYNC_EVENT, payload);
+  }, [
+    activeBuildId,
+    gameState,
+    completedUpgrades,
+    latestVision,
+    visionLoading,
+    visionError,
+    activeMacroAlert,
+    isOverlayLocked,
+  ]);
+
+  // Clear macro pulse banner after 5.5s
+  useEffect(() => {
+    if (!activeMacroAlert) return;
+    const timer = window.setTimeout(() => setActiveMacroAlert(null), 5500);
+    return () => window.clearTimeout(timer);
+  }, [activeMacroAlert]);
+
+  const clearTriggerMemory = useCallback(() => {
+    firedStepsRef.current.clear();
+    firedThreatsRef.current.clear();
+    firedUpgradesRef.current.clear();
+    lastLoopBucketRef.current = {};
+  }, []);
+
+  // Auto-switch build order for a detected matchup
+  const autoSelectBuildForMatchup = useCallback(
+    (matchup: Matchup) => {
+      const target =
+        builds.find((b) => b.matchup === matchup && b.isDefaultForMatchup) ??
+        builds.find((b) => b.matchup === matchup);
+      if (target) {
+        setActiveBuildId(target.id);
+        saveActiveBuildId(target.id);
+      }
+    },
+    [builds]
+  );
+
+  // Poll official SC2 Client API (localhost:6119) every 500ms in Tauri
+  const pollSc2Now = useCallback(async () => {
+    if (!isTauriEnv()) return;
+    try {
+      const live = await pollSc2ClientApi();
+      if (live && live.inGame) {
+        setSimRunning(false);
+        setGameState(live);
+
+        const matchSig = `${live.playerName}-${live.opponentName}-${live.opponentRace}`;
+        if (matchSig !== lastMatchSignatureRef.current || live.displayTime < 5) {
+          if (live.displayTime < prevTimeRef.current - 5 || matchSig !== lastMatchSignatureRef.current) {
+            clearTriggerMemory();
+            setCompletedUpgrades({});
+            lastMatchSignatureRef.current = matchSig;
+            if (
+              settings.overlay.autoSwitchBuildOnMatchStart &&
+              live.detectedMatchup
+            ) {
+              autoSelectBuildForMatchup(live.detectedMatchup);
+            }
+          }
+        }
+      } else if (!simRunning) {
+        setGameState((prev) =>
+          prev.source === 'sc2-live' ? INITIAL_GAME_STATE : prev
+        );
+      }
+    } catch {
+      // SC2 not running
+    }
+  }, [
+    autoSelectBuildForMatchup,
+    clearTriggerMemory,
+    settings.overlay.autoSwitchBuildOnMatchStart,
+    simRunning,
+  ]);
+
+  useEffect(() => {
+    if (!isTauriEnv()) return;
+    const interval = window.setInterval(() => {
+      void pollSc2Now();
+    }, 500);
+    return () => window.clearInterval(interval);
+  }, [pollSc2Now]);
+
+  // Simulator clock tick
+  useEffect(() => {
+    if (!simRunning) return;
+    const interval = window.setInterval(() => {
+      setGameState((prev) => ({
+        ...prev,
+        source: 'simulator',
+        inGame: true,
+        detectedMatchup: simMatchup,
+        displayTime: prev.displayTime + 0.5 * simSpeed,
+      }));
+    }, 500);
+    return () => window.clearInterval(interval);
+  }, [simRunning, simSpeed, simMatchup]);
+
+  // Core Coaching Engine: Trigger Build Steps, Macro Loops, Enemy Threats & Upgrade Nags
+  useEffect(() => {
+    if (!activeBuild) return;
+    const now = gameState.displayTime;
+
+    // If user scrubbed backwards, clear fired markers for future events
+    if (now < prevTimeRef.current - 1) {
+      clearTriggerMemory();
+    }
+    prevTimeRef.current = now;
+
+    if (!gameState.inGame || now <= 0) return;
+
+    // 1. Timeline Steps
+    for (const step of activeBuild.steps) {
+      const warnSec = step.advanceWarnSec ?? settings.voice.defaultAdvanceWarnSec;
+      const triggerAt = Math.max(1, step.timeSec - warnSec);
+      if (now >= triggerAt && now <= step.timeSec + 6 && !firedStepsRef.current.has(step.id)) {
+        firedStepsRef.current.add(step.id);
+        if (settings.voice.speakBuildSteps) {
+          voiceService.speak(
+            step.tts || step.title,
+            settings.voice,
+            step.critical ? 'urgent' : 'normal'
+          );
+        }
+      }
+    }
+
+    // 2. Enemy Timing Threats
+    for (const threat of activeBuild.enemyThreats) {
+      const triggerAt = Math.max(1, threat.timeSec - 15);
+      if (
+        now >= triggerAt &&
+        now <= threat.timeSec + 10 &&
+        !firedThreatsRef.current.has(threat.id)
+      ) {
+        firedThreatsRef.current.add(threat.id);
+        if (settings.voice.speakThreats) {
+          voiceService.speak(threat.tts || threat.title, settings.voice, 'urgent');
+        }
+      }
+    }
+
+    // 3. Recurring Macro Loops (Probe / Chrono / Pylon)
+    for (const loop of activeBuild.macroLoops) {
+      if (!loop.enabled || loop.intervalSec < 8) continue;
+      if (now >= loop.startSec && now <= loop.endSec) {
+        const bucket = Math.floor((now - loop.startSec) / loop.intervalSec);
+        const prevBucket = lastLoopBucketRef.current[loop.id];
+        if (prevBucket !== bucket) {
+          lastLoopBucketRef.current[loop.id] = bucket;
+          // Skip bucket 0 if we just scrubbed mid-game to avoid spam burst
+          if (prevBucket !== undefined || Math.abs(now - loop.startSec) < 3) {
+            setActiveMacroAlert({
+              text: loop.badgeText || loop.name,
+              triggeredAt: Date.now(),
+            });
+            if (settings.voice.speakMacroLoops) {
+              voiceService.speak(loop.tts || loop.name, settings.voice, 'normal');
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Key Upgrade Overdue Nags
+    for (const upg of activeBuild.keyUpgrades) {
+      if (completedUpgrades[upg.id]) continue;
+      if (
+        now >= upg.targetSec + 12 &&
+        now <= upg.targetSec + 25 &&
+        !firedUpgradesRef.current.has(upg.id)
+      ) {
+        firedUpgradesRef.current.add(upg.id);
+        if (settings.voice.speakBuildSteps) {
+          voiceService.speak(upg.ttsReminder || `检查 ${upg.name}`, settings.voice, 'normal');
+        }
+      }
+    }
+  }, [activeBuild, completedUpgrades, gameState.displayTime, gameState.inGame, settings.voice, clearTriggerMemory]);
+
+  // Vision AI Analysis Runner
+  const runVisionWithImage = useCallback(
+    async (imageDataUrl: string) => {
+      setVisionLoading(true);
+      setVisionError(null);
+      try {
+        const result = await analyzeGameScreenshot({
+          imageDataUrl,
+          settings: settings.vision,
+          gameTimeSec: gameState.displayTime,
+          build: activeBuild,
+        });
+        setLatestVision(result);
+        if (settings.voice.speakVisionAdvice && result.immediateAdvice) {
+          voiceService.speak(result.immediateAdvice, settings.voice, 'urgent');
+        }
+      } catch (err) {
+        setVisionError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setVisionLoading(false);
+      }
+    },
+    [activeBuild, gameState.displayTime, settings.vision, settings.voice]
+  );
+
+  const handleAnalyzeLiveScreen = useCallback(async () => {
+    try {
+      setVisionError(null);
+      setVisionLoading(true);
+      const dataUrl = await captureGameScreen(settings.vision.maxImageWidth);
+      await runVisionWithImage(dataUrl);
+    } catch (err) {
+      setVisionLoading(false);
+      setVisionError(err instanceof Error ? err.message : String(err));
+    }
+  }, [runVisionWithImage, settings.vision.maxImageWidth]);
+
+  const handleAnalyzeSimulatedFrame = useCallback(async () => {
+    const mockImg = generateMockSc2Screenshot(
+      gameState.displayTime || 255,
+      activeBuild?.matchup ?? 'PvT'
+    );
+    await runVisionWithImage(mockImg);
+  }, [activeBuild?.matchup, gameState.displayTime, runVisionWithImage]);
+
+  // Optional auto-analyze timer during active match
+  useEffect(() => {
+    if (!settings.vision.autoAnalyzeEnabled || !gameState.inGame || !isTauriEnv()) {
+      return;
+    }
+    const ms = Math.max(20, settings.vision.autoAnalyzeIntervalSec) * 1000;
+    const timer = window.setInterval(() => {
+      if (!visionLoading) {
+        void handleAnalyzeLiveScreen();
+      }
+    }, ms);
+    return () => window.clearInterval(timer);
+  }, [
+    gameState.inGame,
+    handleAnalyzeLiveScreen,
+    settings.vision.autoAnalyzeEnabled,
+    settings.vision.autoAnalyzeIntervalSec,
+    visionLoading,
+  ]);
+
+  const handleToggleOverlayLock = useCallback(async () => {
+    const next = !isOverlayLocked;
+    setIsOverlayLocked(next);
+    await setOverlayClickThrough(next);
+  }, [isOverlayLocked]);
+
+  // Listen to Tauri global hotkeys (F6/F7/F8/F9) + browser fallback shortcuts
+  useEffect(() => {
+    const unsubs: (() => void)[] = [];
+
+    void listenCrossWindowEvent<string>('coach://hotkey', (action) => {
+      if (action === 'toggle_timer') {
+        setSimRunning((r) => !r);
+      } else if (action === 'analyze_screen') {
+        void handleAnalyzeLiveScreen();
+      }
+    }).then((fn) => unsubs.push(fn));
+
+    void listenCrossWindowEvent<boolean>('coach://overlay-lock-changed', (locked) => {
+      setIsOverlayLocked(locked);
+    }).then((fn) => unsubs.push(fn));
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'F7') {
+        e.preventDefault();
+        setSimRunning((r) => !r);
+      } else if (e.key === 'F8') {
+        e.preventDefault();
+        void handleToggleOverlayLock();
+      } else if (e.key === 'F9') {
+        e.preventDefault();
+        if (isTauriEnv()) {
+          void handleAnalyzeLiveScreen();
+        } else {
+          void handleAnalyzeSimulatedFrame();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      unsubs.forEach((fn) => fn());
+    };
+  }, [handleAnalyzeLiveScreen, handleAnalyzeSimulatedFrame, handleToggleOverlayLock]);
+
+  const handleChangeSimMatchup = (m: Matchup) => {
+    setSimMatchup(m);
+    autoSelectBuildForMatchup(m);
+    clearTriggerMemory();
+    setCompletedUpgrades({});
+    setGameState((prev) => ({
+      ...prev,
+      detectedMatchup: m,
+      opponentRace: m === 'PvT' ? 'Terr' : m === 'PvZ' ? 'Zerg' : 'Prot',
+    }));
+  };
+
+  return (
+    <div className="h-screen w-screen flex flex-col bg-[#070b14] text-slate-100 overflow-hidden">
+      {/* Top App Bar */}
+      <header className="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-cyan-400 flex items-center justify-center text-slate-950 font-black shadow-lg">
+            <Shield className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-sm font-extrabold tracking-wide text-white flex items-center gap-2">
+              SC2 PROTOSS COACH
+              <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-mono">
+                Tauri v2 · Win 置顶穿透版
+              </span>
+            </h1>
+            <p className="text-[11px] text-slate-400">
+              星际2神族实时战术悬浮教练 · PvT / PvZ / PvP 语音提示 + 多模态大模型看图辨战术
+            </p>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <nav className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs">
+          <button
+            onClick={() => setActiveTab('builds')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition ${
+              activeTab === 'builds'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-400/50'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <LayoutList className="w-3.5 h-3.5" />
+            战术编排器 (3组预设)
+          </button>
+          <button
+            onClick={() => setActiveTab('vision')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition ${
+              activeTab === 'vision'
+                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Brain className="w-3.5 h-3.5" />
+            AI 识图教练
+          </button>
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition ${
+              activeTab === 'settings'
+                ? 'bg-purple-500/20 text-purple-200 border border-purple-400/50'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Settings className="w-3.5 h-3.5" />
+            语音 / 悬浮窗设置
+          </button>
+        </nav>
+
+        {/* Quick Voice Mute Toggle */}
+        <button
+          onClick={() =>
+            handleUpdateSettings((prev) => ({
+              ...prev,
+              voice: { ...prev.voice, enabled: !prev.voice.enabled },
+            }))
+          }
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+            settings.voice.enabled
+              ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+              : 'bg-slate-900 border-slate-700 text-slate-400'
+          }`}
+        >
+          {settings.voice.enabled ? (
+            <Volume2 className="w-3.5 h-3.5" />
+          ) : (
+            <VolumeX className="w-3.5 h-3.5" />
+          )}
+          {settings.voice.enabled ? '语音开启' : '语音静音'}
+        </button>
+      </header>
+
+      {/* Main Content Split: Left Workspace + Right Live HUD Preview */}
+      <div className="flex-1 flex overflow-hidden p-3 gap-3">
+        {/* Left Studio Area */}
+        <main className="flex-1 flex flex-col gap-3 min-w-0 overflow-hidden">
+          <SimulatorBar
+            gameState={gameState}
+            simRunning={simRunning}
+            simSpeed={simSpeed}
+            simMatchup={simMatchup}
+            onToggleSimRun={() => {
+              setSimRunning((r) => {
+                const next = !r;
+                if (next && gameState.source !== 'simulator') {
+                  setGameState((prev) => ({
+                    ...prev,
+                    source: 'simulator',
+                    inGame: true,
+                    detectedMatchup: simMatchup,
+                  }));
+                }
+                return next;
+              });
+            }}
+            onResetSim={() => {
+              setSimRunning(false);
+              clearTriggerMemory();
+              setCompletedUpgrades({});
+              setActiveMacroAlert(null);
+              voiceService.stop();
+              setGameState({
+                ...INITIAL_GAME_STATE,
+                source: 'simulator',
+                inGame: true,
+                detectedMatchup: simMatchup,
+                displayTime: 0,
+              });
+            }}
+            onSeekSim={(sec) => {
+              setGameState((prev) => ({
+                ...prev,
+                source: 'simulator',
+                inGame: true,
+                detectedMatchup: simMatchup,
+                displayTime: sec,
+              }));
+            }}
+            onChangeSimSpeed={setSimSpeed}
+            onChangeSimMatchup={handleChangeSimMatchup}
+            onStartLivePolling={() => void pollSc2Now()}
+          />
+
+          <div className="flex-1 min-h-0 overflow-hidden">
+            {activeTab === 'builds' && (
+              <BuildEditor
+                builds={builds}
+                activeBuildId={activeBuild?.id ?? ''}
+                settings={settings}
+                onSelectBuild={handleSelectBuild}
+                onUpdateBuilds={handleUpdateBuilds}
+                onResetDefaults={() => {
+                  const defaults = resetBuildsToDefault();
+                  setBuilds(defaults);
+                  handleSelectBuild(defaults[0].id);
+                  void emitCrossWindowEvent(BUILD_SYNC_EVENT, defaults);
+                }}
+              />
+            )}
+
+            {activeTab === 'vision' && (
+              <VisionCoachPanel
+                settings={settings}
+                activeBuild={activeBuild}
+                latestVision={latestVision}
+                visionLoading={visionLoading}
+                visionError={visionError}
+                onUpdateVision={(patch) =>
+                  handleUpdateSettings((prev) => ({
+                    ...prev,
+                    vision: { ...prev.vision, ...patch },
+                  }))
+                }
+                onAnalyzeLiveScreen={() => void handleAnalyzeLiveScreen()}
+                onAnalyzeCustomImage={(dataUrl) => void runVisionWithImage(dataUrl)}
+                onAnalyzeSimulatedFrame={() => void handleAnalyzeSimulatedFrame()}
+              />
+            )}
+
+            {activeTab === 'settings' && (
+              <VoiceAndOverlaySettings
+                settings={settings}
+                isOverlayLocked={isOverlayLocked}
+                onUpdateVoice={(patch) =>
+                  handleUpdateSettings((prev) => ({
+                    ...prev,
+                    voice: { ...prev.voice, ...patch },
+                  }))
+                }
+                onUpdateOverlay={(patch) =>
+                  handleUpdateSettings((prev) => ({
+                    ...prev,
+                    overlay: { ...prev.overlay, ...patch },
+                  }))
+                }
+                onToggleOverlayLock={() => void handleToggleOverlayLock()}
+                onToggleOverlayVisible={() => void toggleOverlayVisibility()}
+              />
+            )}
+          </div>
+        </main>
+
+        {/* Right Live HUD Preview Column */}
+        <aside className="w-[370px] shrink-0 flex flex-col gap-2 overflow-hidden">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-xs font-bold text-slate-300 tracking-wide">
+              游戏内 HUD 悬浮窗实时预览
+            </span>
+            <span className="text-[11px] text-slate-500">
+              {isTauriEnv() ? '独立置顶窗已同步' : '浏览器模拟预览'}
+            </span>
+          </div>
+          <div className="flex-1 overflow-y-auto pr-0.5">
+            <HudOverlay
+              build={activeBuild}
+              gameState={gameState}
+              settings={settings}
+              completedUpgrades={completedUpgrades}
+              onToggleUpgrade={(id) =>
+                setCompletedUpgrades((prev) => ({ ...prev, [id]: !prev[id] }))
+              }
+              latestVision={latestVision}
+              visionLoading={visionLoading}
+              visionError={visionError}
+              activeMacroAlert={activeMacroAlert}
+              isLocked={isOverlayLocked}
+              onToggleLock={() => void handleToggleOverlayLock()}
+              onTriggerVision={() =>
+                isTauriEnv()
+                  ? void handleAnalyzeLiveScreen()
+                  : void handleAnalyzeSimulatedFrame()
+              }
+            />
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const isOverlayRoute =
+    typeof window !== 'undefined' && window.location.hash === '#overlay';
+  return isOverlayRoute ? <OverlayWindowApp /> : <StudioWindowApp />;
+}
