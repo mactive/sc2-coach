@@ -73,10 +73,24 @@ fn toggle_overlay_visibility(app: AppHandle) -> Result<bool, String> {
     Ok(false)
 }
 
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(OverlayLockState(AtomicBool::new(false)))
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { .. }
+                | tauri::WindowEvent::Destroyed = event
+                {
+                    window.app_handle().exit(0);
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             poll_sc2_client_api,
             capture_screen_base64,
@@ -84,6 +98,7 @@ pub fn run() {
             set_overlay_click_through,
             set_overlay_visible,
             toggle_overlay_visibility,
+            quit_app,
         ])
         .setup(|app| {
             // Ensure overlay window stays strictly on top on Windows/macOS

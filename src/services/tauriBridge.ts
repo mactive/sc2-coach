@@ -22,6 +22,12 @@ export async function showOverlayWindow(visible: boolean): Promise<void> {
   await invoke('set_overlay_visible', { visible });
 }
 
+export async function quitApp(): Promise<void> {
+  if (!isTauriEnv()) return;
+  const { invoke } = await import('@tauri-apps/api/core');
+  await invoke('quit_app');
+}
+
 export async function startOverlayDrag(): Promise<void> {
   if (!isTauriEnv()) return;
   const { getCurrentWindow } = await import('@tauri-apps/api/window');

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Eye,
+  EyeOff,
   Lock,
   Radio,
   ShieldAlert,
@@ -12,6 +13,7 @@ import {
   Unlock,
   Users,
   Wrench,
+  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -36,6 +38,8 @@ interface HudOverlayProps {
   activeMacroAlert: { text: string; triggeredAt: number } | null;
   isLocked: boolean;
   onToggleLock?: () => void;
+  onHideOverlay?: () => void;
+  onQuitApp?: () => void;
   onTriggerVision?: () => void;
   isStandaloneWindow?: boolean;
 }
@@ -88,6 +92,8 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   activeMacroAlert,
   isLocked,
   onToggleLock,
+  onHideOverlay,
+  onQuitApp,
   onTriggerVision,
   isStandaloneWindow = false,
 }) => {
@@ -170,13 +176,14 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1 font-mono text-lg font-extrabold text-cyan-300 tracking-wider">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 font-mono text-lg font-extrabold text-cyan-300 tracking-wider mr-0.5">
             <Clock className="w-4 h-4 text-amber-400" />
             {formatGameTime(nowSec)}
           </div>
           {onToggleLock && (
             <button
+              onMouseDown={(e) => e.stopPropagation()}
               onClick={onToggleLock}
               title={isLocked ? '已开启鼠标穿透 (按 F8 解锁拖动)' : '点击锁定鼠标穿透 (F8)'}
               className={`p-1 rounded border text-xs transition ${
@@ -186,6 +193,26 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               }`}
             >
               {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+            </button>
+          )}
+          {isStandaloneWindow && onHideOverlay && (
+            <button
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={onHideOverlay}
+              title="隐藏悬浮窗 (按 F6 可重新显示)"
+              className="p-1 rounded border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+            >
+              <EyeOff className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {isStandaloneWindow && onQuitApp && (
+            <button
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={onQuitApp}
+              title="关闭程序（同时退出控制台与悬浮窗）"
+              className="p-1 rounded border border-rose-500/50 bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 hover:text-white transition"
+            >
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>

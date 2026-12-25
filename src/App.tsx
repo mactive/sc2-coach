@@ -43,7 +43,9 @@ import {
   isTauriEnv,
   listenCrossWindowEvent,
   pollSc2ClientApi,
+  quitApp,
   setOverlayClickThrough,
+  showOverlayWindow,
   toggleOverlayVisibility,
 } from './services/tauriBridge';
 import { HudOverlay } from './components/HudOverlay';
@@ -135,6 +137,8 @@ function OverlayWindowApp() {
         activeMacroAlert={shared.activeMacroAlert}
         isLocked={shared.isOverlayLocked}
         onToggleLock={() => void setOverlayClickThrough(!shared.isOverlayLocked)}
+        onHideOverlay={() => void showOverlayWindow(false)}
+        onQuitApp={() => void quitApp()}
         onTriggerVision={() => void emitCrossWindowEvent('coach://hotkey', 'analyze_screen')}
         isStandaloneWindow
       />
