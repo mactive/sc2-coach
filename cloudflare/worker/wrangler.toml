@@ -1,0 +1,12 @@
+name = "sc2-coach-api"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+account_id = "f0d8865856d55f7695d03f399a6fdc76"
+
+routes = [
+  { pattern = "sc2.macmeng.com", custom_domain = true }
+]
+
+[[kv_namespaces]]
+binding = "SC2_COACH_KV"
+id = "c6fd8582886d45ea88cba1af1cde9e37"

@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  CloudDownload,
   Copy,
   Download,
   Plus,
@@ -32,9 +33,11 @@ interface BuildEditorProps {
   builds: BuildOrder[];
   activeBuildId: string;
   settings: CoachSettings;
+  cloudSyncing?: boolean;
   onSelectBuild: (id: string) => void;
   onUpdateBuilds: (next: BuildOrder[]) => void;
   onResetDefaults: () => void;
+  onPullFromCloud?: () => void;
 }
 
 type EditorSubTab = 'steps' | 'macro' | 'threats' | 'upgrades';
@@ -52,9 +55,11 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
   builds,
   activeBuildId,
   settings,
+  cloudSyncing = false,
   onSelectBuild,
   onUpdateBuilds,
   onResetDefaults,
+  onPullFromCloud,
 }) => {
   const [subTab, setSubTab] = useState<EditorSubTab>('steps');
   const [matchupFilter, setMatchupFilter] = useState<'ALL' | Matchup>('ALL');
@@ -320,6 +325,17 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
               <Star className="w-3.5 h-3.5" />
               {activeBuild.isDefaultForMatchup ? `${activeBuild.matchup} 默认` : '设为默认'}
             </button>
+            {onPullFromCloud && (
+              <button
+                onClick={onPullFromCloud}
+                disabled={cloudSyncing}
+                title={`从 ${settings.cloudSync.endpointUrl} 拉取线上最新预设战术`}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 disabled:opacity-50"
+              >
+                <CloudDownload className={`w-3.5 h-3.5 ${cloudSyncing ? 'animate-bounce' : ''}`} />
+                {cloudSyncing ? '同步中...' : '同步云端'}
+              </button>
+            )}
             <button
               onClick={handleCreateNewBuild}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200"

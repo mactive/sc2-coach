@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Brain,
+  Cloud,
   LayoutList,
+  RefreshCw,
   Settings,
   Shield,
   Volume2,
@@ -29,6 +31,12 @@ import {
   analyzeGameScreenshot,
   generateMockSc2Screenshot,
 } from './services/visionService';
+import {
+  applyCloudConfigToSettings,
+  fetchCloudBundle,
+  mergeCloudBuilds,
+  pushCloudBundle,
+} from './services/cloudSyncService';
 import {
   captureGameScreen,
   emitCrossWindowEvent,
@@ -158,6 +166,12 @@ function StudioWindowApp() {
     triggeredAt: number;
   } | null>(null);
   const [isOverlayLocked, setIsOverlayLocked] = useState(false);
+  const [cloudSyncing, setCloudSyncing] = useState(false);
+  const [cloudMessage, setCloudMessage] = useState<{
+    type: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+  const hasAutoSyncedRef = useRef(false);
 
   // Refs for voice trigger deduplication
   const firedStepsRef = useRef<Set<string>>(new Set());
@@ -201,6 +215,96 @@ function StudioWindowApp() {
       return next;
     });
   }, []);
+
+  // Cloud Sync: Pull presets & config from Cloudflare (sc2.macmeng.com)
+  const handlePullFromCloud = useCallback(
+    async (mode: 'merge' | 'overwrite' = 'merge', silent = false) => {
+      setCloudSyncing(true);
+      if (!silent) setCloudMessage(null);
+      try {
+        const bundle = await fetchCloudBundle(settings.cloudSync.endpointUrl);
+        const merged = mergeCloudBuilds(builds, bundle.builds, mode);
+        handleUpdateBuilds(merged);
+        if (!merged.some((b) => b.id === activeBuildId) && merged[0]) {
+          handleSelectBuild(merged[0].id);
+        }
+        handleUpdateSettings((prev) => {
+          const withConfig = applyCloudConfigToSettings(prev, bundle.cloudConfig);
+          return {
+            ...withConfig,
+            cloudSync: {
+              ...withConfig.cloudSync,
+              lastSyncedAt: new Date().toISOString(),
+              lastCloudVersion: bundle.version,
+            },
+          };
+        });
+        if (!silent) {
+          setCloudMessage({
+            type: 'ok',
+            text: `已从云端同步 v${bundle.version}（共 ${bundle.buildCount} 套预设，当前战术库 ${merged.length} 套）。`,
+          });
+        }
+      } catch (err) {
+        if (!silent) {
+          setCloudMessage({
+            type: 'error',
+            text: err instanceof Error ? err.message : '云端同步失败',
+          });
+        }
+      } finally {
+        setCloudSyncing(false);
+      }
+    },
+    [
+      activeBuildId,
+      builds,
+      handleSelectBuild,
+      handleUpdateBuilds,
+      handleUpdateSettings,
+      settings.cloudSync.endpointUrl,
+    ]
+  );
+
+  // Cloud Sync: Push current builds & safe preset config to Cloudflare
+  const handlePushToCloud = useCallback(async () => {
+    setCloudSyncing(true);
+    setCloudMessage(null);
+    try {
+      const res = await pushCloudBundle({
+        endpointUrl: settings.cloudSync.endpointUrl,
+        adminToken: settings.cloudSync.adminToken,
+        builds,
+        settings,
+      });
+      handleUpdateSettings((prev) => ({
+        ...prev,
+        cloudSync: {
+          ...prev.cloudSync,
+          lastSyncedAt: res.updatedAt,
+          lastCloudVersion: res.version,
+        },
+      }));
+      setCloudMessage({
+        type: 'ok',
+        text: `已成功推送 ${res.buildCount} 套战术与预设配置到 ${settings.cloudSync.endpointUrl}（云端版本 v${res.version}）。`,
+      });
+    } catch (err) {
+      setCloudMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : '推送到云端失败',
+      });
+    } finally {
+      setCloudSyncing(false);
+    }
+  }, [builds, handleUpdateSettings, settings]);
+
+  // Auto-sync from Cloudflare once on startup when enabled
+  useEffect(() => {
+    if (hasAutoSyncedRef.current || !settings.cloudSync.autoSyncOnStartup) return;
+    hasAutoSyncedRef.current = true;
+    void handlePullFromCloud('merge', true);
+  }, [handlePullFromCloud, settings.cloudSync.autoSyncOnStartup]);
 
   // Sync live state to overlay window whenever state updates
   useEffect(() => {
@@ -580,27 +684,49 @@ function StudioWindowApp() {
           </button>
         </nav>
 
-        {/* Quick Voice Mute Toggle */}
-        <button
-          onClick={() =>
-            handleUpdateSettings((prev) => ({
-              ...prev,
-              voice: { ...prev.voice, enabled: !prev.voice.enabled },
-            }))
-          }
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
-            settings.voice.enabled
-              ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
-              : 'bg-slate-900 border-slate-700 text-slate-400'
-          }`}
-        >
-          {settings.voice.enabled ? (
-            <Volume2 className="w-3.5 h-3.5" />
-          ) : (
-            <VolumeX className="w-3.5 h-3.5" />
-          )}
-          {settings.voice.enabled ? '语音开启' : '语音静音'}
-        </button>
+        {/* Quick Cloud Sync & Voice Mute Controls */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => void handlePullFromCloud('merge', false)}
+            disabled={cloudSyncing}
+            title={`从 ${settings.cloudSync.endpointUrl} 同步线上预设战术`}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/40 text-cyan-200 disabled:opacity-50 transition"
+          >
+            {cloudSyncing ? (
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Cloud className="w-3.5 h-3.5 text-emerald-400" />
+            )}
+            <span>
+              {cloudSyncing
+                ? '同步中...'
+                : settings.cloudSync.lastCloudVersion !== null
+                ? `云端 v${settings.cloudSync.lastCloudVersion}`
+                : '同步云端'}
+            </span>
+          </button>
+
+          <button
+            onClick={() =>
+              handleUpdateSettings((prev) => ({
+                ...prev,
+                voice: { ...prev.voice, enabled: !prev.voice.enabled },
+              }))
+            }
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+              settings.voice.enabled
+                ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+                : 'bg-slate-900 border-slate-700 text-slate-400'
+            }`}
+          >
+            {settings.voice.enabled ? (
+              <Volume2 className="w-3.5 h-3.5" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5" />
+            )}
+            {settings.voice.enabled ? '语音开启' : '语音静音'}
+          </button>
+        </div>
       </header>
 
       {/* Main Content Split: Left Workspace + Right Live HUD Preview */}
@@ -660,8 +786,10 @@ function StudioWindowApp() {
                 builds={builds}
                 activeBuildId={activeBuild?.id ?? ''}
                 settings={settings}
+                cloudSyncing={cloudSyncing}
                 onSelectBuild={handleSelectBuild}
                 onUpdateBuilds={handleUpdateBuilds}
+                onPullFromCloud={() => void handlePullFromCloud('merge', false)}
                 onResetDefaults={() => {
                   const defaults = resetBuildsToDefault();
                   setBuilds(defaults);
@@ -694,6 +822,8 @@ function StudioWindowApp() {
               <VoiceAndOverlaySettings
                 settings={settings}
                 isOverlayLocked={isOverlayLocked}
+                cloudSyncing={cloudSyncing}
+                cloudMessage={cloudMessage}
                 onUpdateVoice={(patch) =>
                   handleUpdateSettings((prev) => ({
                     ...prev,
@@ -706,6 +836,14 @@ function StudioWindowApp() {
                     overlay: { ...prev.overlay, ...patch },
                   }))
                 }
+                onUpdateCloudSync={(patch) =>
+                  handleUpdateSettings((prev) => ({
+                    ...prev,
+                    cloudSync: { ...prev.cloudSync, ...patch },
+                  }))
+                }
+                onPullCloud={(mode) => void handlePullFromCloud(mode, false)}
+                onPushCloud={() => void handlePushToCloud()}
                 onToggleOverlayLock={() => void handleToggleOverlayLock()}
                 onToggleOverlayVisible={() => void toggleOverlayVisibility()}
               />

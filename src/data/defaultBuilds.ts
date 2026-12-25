@@ -57,6 +57,13 @@ export const DEFAULT_SETTINGS: CoachSettings = {
     toggleTimer: 'F7',
     toggleOverlay: 'F6',
   },
+  cloudSync: {
+    endpointUrl: 'https://sc2.macmeng.com',
+    autoSyncOnStartup: true,
+    adminToken: '',
+    lastSyncedAt: null,
+    lastCloudVersion: null,
+  },
 };
 
 export const CORE_PROTOSS_BUILDS: BuildOrder[] = [

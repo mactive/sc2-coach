@@ -46,6 +46,7 @@ export function loadSettings(): CoachSettings {
       overlay: { ...DEFAULT_SETTINGS.overlay, ...(parsed.overlay || {}) },
       vision: { ...DEFAULT_SETTINGS.vision, ...(parsed.vision || {}) },
       hotkeys: { ...DEFAULT_SETTINGS.hotkeys, ...(parsed.hotkeys || {}) },
+      cloudSync: { ...DEFAULT_SETTINGS.cloudSync, ...(parsed.cloudSync || {}) },
     };
   } catch {
     return DEFAULT_SETTINGS;

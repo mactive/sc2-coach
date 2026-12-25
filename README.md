@@ -30,7 +30,11 @@
 4. **多模态视觉大模型接入 (AI 看图辨战术)**
    - 支持 **OpenAI 兼容接口**（GPT-4o-mini / 通义千问 Qwen-VL / 硅基流动 / 本地 Ollama）与 **Google Gemini API**（如 `gemini-2.5-flash`）。
    - 游戏内按 **`F9`**（或开启定时自动截屏）调用 Rust 原生高速截屏并发送给大模型，实时读取人口、晶体矿堆积、空闲农民与侦查到的敌方建筑，给出**对手战术判断、预计进攻时间点与一句话语音应对建议**。
-5. **内置 SC2 对局模拟器（macOS / Windows 均可直接调试）**
+5. **Cloudflare 云端预设同步（`https://sc2.macmeng.com`）**
+   - 预设战术与云端配置托管在 Cloudflare Workers + KV（源码位于 `cloudflare/worker/`）。
+   - 客户端启动时默认自动从 `https://sc2.macmeng.com/api/bundle` 拉取最新预设战术并智能合并（保留你的本地自定义战术，且绝不覆盖本机 AI API Key）。
+   - 在「语音 / 悬浮窗设置」中填入同步管理令牌 (`SYNC_ADMIN_TOKEN`) 后，可一键把你在控制台编排好的战术直接推送发布到 `sc2.macmeng.com`。
+6. **内置 SC2 对局模拟器（macOS / Windows 均可直接调试）**
    - 无需启动星际2即可在 Mac 上模拟 PvT/PvZ/PvP 全流程时间轴、1x/2x/4x 变速调试语音播报、上传截图或生成模拟游戏帧测试 AI 识图。
 
 ---

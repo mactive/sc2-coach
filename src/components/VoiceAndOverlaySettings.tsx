@@ -1,13 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import { Keyboard, Layers, Monitor, Volume2 } from 'lucide-react';
+import {
+  Cloud,
+  CloudDownload,
+  CloudUpload,
+  Keyboard,
+  Layers,
+  Monitor,
+  RefreshCw,
+  Volume2,
+} from 'lucide-react';
 import { CoachSettings } from '../types/coach';
 import { voiceService } from '../services/voiceService';
 
 interface VoiceAndOverlaySettingsProps {
   settings: CoachSettings;
   isOverlayLocked: boolean;
+  cloudSyncing: boolean;
+  cloudMessage: { type: 'ok' | 'error'; text: string } | null;
   onUpdateVoice: (patch: Partial<CoachSettings['voice']>) => void;
   onUpdateOverlay: (patch: Partial<CoachSettings['overlay']>) => void;
+  onUpdateCloudSync: (patch: Partial<CoachSettings['cloudSync']>) => void;
+  onPullCloud: (mode: 'merge' | 'overwrite') => void;
+  onPushCloud: () => void;
   onToggleOverlayLock: () => void;
   onToggleOverlayVisible: () => void;
 }
@@ -15,8 +29,13 @@ interface VoiceAndOverlaySettingsProps {
 export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = ({
   settings,
   isOverlayLocked,
+  cloudSyncing,
+  cloudMessage,
   onUpdateVoice,
   onUpdateOverlay,
+  onUpdateCloudSync,
+  onPullCloud,
+  onPushCloud,
   onToggleOverlayLock,
   onToggleOverlayVisible,
 }) => {
@@ -32,6 +51,105 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
 
   return (
     <div className="h-full overflow-y-auto pr-1 space-y-4 text-xs">
+      {/* Cloudflare Cloud Sync */}
+      <div className="bg-slate-900/80 border border-emerald-500/35 rounded-xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-bold text-white flex items-center gap-2">
+            <Cloud className="w-4 h-4 text-emerald-400" />
+            Cloudflare 云端预设同步 (sc2.macmeng.com)
+          </span>
+          <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
+            {settings.cloudSync.lastCloudVersion !== null && (
+              <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
+                云端版本 v{settings.cloudSync.lastCloudVersion}
+              </span>
+            )}
+            {settings.cloudSync.lastSyncedAt && (
+              <span>
+                上次同步：{new Date(settings.cloudSync.lastSyncedAt).toLocaleString()}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label className="text-slate-400 block mb-1">云端 API 地址</label>
+            <input
+              value={settings.cloudSync.endpointUrl}
+              onChange={(e) => onUpdateCloudSync({ endpointUrl: e.target.value })}
+              placeholder="https://sc2.macmeng.com"
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-cyan-200 font-mono"
+            />
+          </div>
+          <div>
+            <label className="text-slate-400 block mb-1">
+              管理令牌 (仅推送更新到云端时需要，普通拉取无需填写)
+            </label>
+            <input
+              type="password"
+              value={settings.cloudSync.adminToken}
+              onChange={(e) => onUpdateCloudSync({ adminToken: e.target.value })}
+              placeholder="粘贴 Cloudflare SYNC_ADMIN_TOKEN"
+              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-amber-200 font-mono"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-200">
+            <input
+              type="checkbox"
+              checked={settings.cloudSync.autoSyncOnStartup}
+              onChange={(e) =>
+                onUpdateCloudSync({ autoSyncOnStartup: e.target.checked })
+              }
+              className="accent-emerald-400"
+            />
+            程序启动时自动从云端拉取最新预设战术与默认配置（不覆盖本机 API Key）
+          </label>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => onPullCloud('merge')}
+              disabled={cloudSyncing}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 disabled:opacity-50"
+            >
+              <CloudDownload className="w-3.5 h-3.5" />
+              {cloudSyncing ? '同步中...' : '拉取并合并（保留自定义）'}
+            </button>
+            <button
+              onClick={() => onPullCloud('overwrite')}
+              disabled={cloudSyncing}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 disabled:opacity-50"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              完全覆盖为云端预设
+            </button>
+            <button
+              onClick={onPushCloud}
+              disabled={cloudSyncing}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 disabled:opacity-50"
+            >
+              <CloudUpload className="w-3.5 h-3.5" />
+              推送本地战术到云端
+            </button>
+          </div>
+        </div>
+
+        {cloudMessage && (
+          <div
+            className={`px-3 py-2 rounded-lg border text-xs ${
+              cloudMessage.type === 'ok'
+                ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-200'
+                : 'bg-rose-950/60 border-rose-500/50 text-rose-200'
+            }`}
+          >
+            {cloudMessage.text}
+          </div>
+        )}
+      </div>
+
       {/* Voice Settings */}
       <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between">

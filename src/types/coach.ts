@@ -132,11 +132,34 @@ export interface HotkeySettings {
   toggleOverlay: string;
 }
 
+export interface CloudSyncSettings {
+  endpointUrl: string;
+  autoSyncOnStartup: boolean;
+  adminToken: string;
+  lastSyncedAt: string | null;
+  lastCloudVersion: number | null;
+}
+
+export interface CloudPresetConfig {
+  voice?: Partial<VoiceSettings>;
+  overlay?: Partial<OverlaySettings>;
+  vision?: Partial<Omit<VisionSettings, 'apiKey'>>;
+}
+
+export interface CloudBundleResponse {
+  version: number;
+  updatedAt: string;
+  buildCount: number;
+  builds: BuildOrder[];
+  cloudConfig?: CloudPresetConfig;
+}
+
 export interface CoachSettings {
   voice: VoiceSettings;
   overlay: OverlaySettings;
   vision: VisionSettings;
   hotkeys: HotkeySettings;
+  cloudSync: CloudSyncSettings;
 }
 
 export interface SharedCoachState {

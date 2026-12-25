@@ -1,0 +1,134 @@
+import {
+  BuildOrder,
+  CloudBundleResponse,
+  CloudPresetConfig,
+  CoachSettings,
+} from '../types/coach';
+
+function normalizeEndpoint(endpointUrl: string): string {
+  return (endpointUrl.trim() || 'https://sc2.macmeng.com').replace(/\/+$/, '');
+}
+
+export async function fetchCloudBundle(endpointUrl: string): Promise<CloudBundleResponse> {
+  const base = normalizeEndpoint(endpointUrl);
+  const resp = await fetch(`${base}/api/bundle`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => '');
+    throw new Error(`云端拉取失败 (${resp.status}): ${text.slice(0, 160)}`);
+  }
+
+  const data = (await resp.json()) as CloudBundleResponse;
+  if (!Array.isArray(data.builds)) {
+    throw new Error('云端返回数据格式异常（缺少 builds 数组）');
+  }
+  return data;
+}
+
+export async function pushCloudBundle(params: {
+  endpointUrl: string;
+  adminToken: string;
+  builds: BuildOrder[];
+  settings: CoachSettings;
+}): Promise<{ version: number; updatedAt: string; buildCount: number }> {
+  const { endpointUrl, adminToken, builds, settings } = params;
+  if (!adminToken.trim()) {
+    throw new Error('请先填写「云端同步管理令牌 (Admin Token)」后再推送到 Cloudflare');
+  }
+
+  const base = normalizeEndpoint(endpointUrl);
+  const safeCloudConfig: CloudPresetConfig = {
+    voice: {
+      rate: settings.voice.rate,
+      pitch: settings.voice.pitch,
+      volume: settings.voice.volume,
+      defaultAdvanceWarnSec: settings.voice.defaultAdvanceWarnSec,
+    },
+    overlay: {
+      opacity: settings.overlay.opacity,
+      autoSwitchBuildOnMatchStart: settings.overlay.autoSwitchBuildOnMatchStart,
+    },
+    vision: {
+      provider: settings.vision.provider,
+      baseUrl: settings.vision.baseUrl,
+      model: settings.vision.model,
+      customPrompt: settings.vision.customPrompt,
+      autoAnalyzeIntervalSec: settings.vision.autoAnalyzeIntervalSec,
+      maxImageWidth: settings.vision.maxImageWidth,
+    },
+  };
+
+  const resp = await fetch(`${base}/api/bundle`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken.trim()}`,
+    },
+    body: JSON.stringify({
+      builds,
+      cloudConfig: safeCloudConfig,
+    }),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => '');
+    throw new Error(`云端推送失败 (${resp.status}): ${text.slice(0, 180)}`);
+  }
+
+  return (await resp.json()) as {
+    version: number;
+    updatedAt: string;
+    buildCount: number;
+  };
+}
+
+/**
+ * 合并云端预设战术：
+ * - mode === 'overwrite': 直接使用云端战术列表
+ * - mode === 'merge': 以云端最新战术更新同 id 预设并补充新增预设，同时保留用户本地独有的自定义战术
+ */
+export function mergeCloudBuilds(
+  localBuilds: BuildOrder[],
+  cloudBuilds: BuildOrder[],
+  mode: 'merge' | 'overwrite' = 'merge'
+): BuildOrder[] {
+  if (mode === 'overwrite') {
+    return cloudBuilds;
+  }
+
+  const cloudIds = new Set(cloudBuilds.map((b) => b.id));
+  const localCustomOnly = localBuilds.filter((b) => !cloudIds.has(b.id));
+  return [...cloudBuilds, ...localCustomOnly];
+}
+
+/**
+ * 将云端默认配置合并到本地设置（绝不覆盖用户本机的 apiKey 与 adminToken）
+ */
+export function applyCloudConfigToSettings(
+  prev: CoachSettings,
+  cloudConfig: CloudPresetConfig | undefined
+): CoachSettings {
+  if (!cloudConfig) return prev;
+
+  return {
+    ...prev,
+    voice: {
+      ...prev.voice,
+      ...(cloudConfig.voice || {}),
+    },
+    overlay: {
+      ...prev.overlay,
+      ...(cloudConfig.overlay || {}),
+    },
+    vision: {
+      ...prev.vision,
+      ...(cloudConfig.vision || {}),
+      // Preserve user's personal API key always
+      apiKey: prev.vision.apiKey,
+    },
+  };
+}

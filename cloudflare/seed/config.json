@@ -1,0 +1,57 @@
+{
+  "voice": {
+    "rate": 1.12,
+    "pitch": 1,
+    "volume": 0.9,
+    "defaultAdvanceWarnSec": 5
+  },
+  "overlay": {
+    "opacity": 0.88,
+    "autoSwitchBuildOnMatchStart": true
+  },
+  "vision": {
+    "provider": "openai",
+    "baseUrl": "https://api.openai.com/v1",
+    "model": "gpt-4o-mini",
+    "customPrompt": "你是星际争霸2 (StarCraft II: LotV) 宗师级神族 (Protoss) 实时战术教练。\n请仔细分析这张游戏画面截图（结合我提供的当前游戏时间与正在执行的战术）：\n1. 读取右上角人口(Supply)、晶体矿(Minerals)、高能瓦斯(Vespene)与空闲农民图标，判断是否卡人口、卡钱或漏补农民。\n2. 观察主画面与左下角小地图：如果画面中看到对手建筑/部队，推断对手战术路线（如人族两船兵兴奋剂/机械化/地雷空投、虫族狗毒爆/蟑螂一波/三矿纯运营、神族野BG/隐刀/先知/双VR等）并估算对手的关键进攻时间点。\n3. 结合当前时间和我的战术，指出我现在最容易遗漏的动作（如忘记侦查、忘记补农民、忘记点折跃门/攻防、二矿缺少电池等）。\n\n必须只返回严格合法的 JSON（不要包含 markdown 代码块以外的多余说明），格式如下：\n{\n  \"supplyStatus\": \"例如：正常 (38/46) 或 ⚠️ 即将卡人口 (44/46)\",\n  \"resourceWarning\": \"例如：晶体矿偏高 (750)，立刻补BG/下三矿 或 资源健康\",\n  \"workerStatus\": \"例如：主矿有空闲农民 / 请继续不停补农民至66个\",\n  \"enemyStrategyGuess\": \"例如：人族双倍兴奋剂两船兵 Timing（或：暂无敌方视野，建议立刻派幻象/OB侦查）\",\n  \"predictedAttackTiming\": \"例如：04:50 - 05:20（若无敌方信息则给出该对局常规警戒时间）\",\n  \"missingActions\": [\"动作1\", \"动作2\"],\n  \"immediateAdvice\": \"给玩家的一句话语音指令，简短有力，不超过28个汉字\",\n  \"threatLevel\": \"low | medium | high | critical\"\n}",
+    "autoAnalyzeIntervalSec": 45,
+    "maxImageWidth": 1280
+  },
+  "visionPresets": [
+    {
+      "label": "Google Gemini 2.5 Flash (推荐/快)",
+      "provider": "gemini",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+      "model": "gemini-2.5-flash",
+      "note": "识图速度快、价格低，适合对局内实时判断"
+    },
+    {
+      "label": "OpenAI GPT-4o-mini",
+      "provider": "openai",
+      "baseUrl": "https://api.openai.com/v1",
+      "model": "gpt-4o-mini",
+      "note": "标准 OpenAI 接口，稳定识别 SC2 HUD"
+    },
+    {
+      "label": "阿里通义 Qwen-VL-Plus",
+      "provider": "openai",
+      "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "model": "qwen-vl-plus",
+      "note": "国内直连低延迟，中文星际术语理解优秀"
+    },
+    {
+      "label": "硅基流动 SiliconFlow (Qwen2.5-VL)",
+      "provider": "openai",
+      "baseUrl": "https://api.siliconflow.cn/v1",
+      "model": "Qwen/Qwen2.5-VL-72B-Instruct",
+      "note": "国内高性价比多模态开源模型"
+    },
+    {
+      "label": "本地 Ollama (Qwen2.5-VL / LLaVA)",
+      "provider": "openai",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "model": "qwen2.5vl:7b",
+      "note": "本地免费隐私运行（API Key 填 ollama）"
+    }
+  ]
+}
