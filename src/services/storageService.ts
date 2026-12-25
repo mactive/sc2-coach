@@ -11,6 +11,14 @@ export function loadBuilds(): BuildOrder[] {
     if (!raw) return DEFAULT_PROTOSS_BUILDS;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
+      // Auto-merge newly added built-in builds so upgrades preserve user edits while adding new presets
+      const existingIds = new Set(parsed.map((b: BuildOrder) => b.id));
+      const newPresets = DEFAULT_PROTOSS_BUILDS.filter((b) => !existingIds.has(b.id));
+      if (newPresets.length > 0) {
+        const merged = [...parsed, ...newPresets];
+        saveBuilds(merged);
+        return merged;
+      }
       return parsed;
     }
   } catch {

@@ -1,4 +1,5 @@
 import { BuildOrder, CoachSettings } from '../types/coach';
+import { EXTRA_PROTOSS_BUILDS } from './extraBuilds';
 
 export const DEFAULT_VISION_PROMPT = `你是星际争霸2 (StarCraft II: LotV) 宗师级神族 (Protoss) 实时战术教练。
 请仔细分析这张游戏画面截图（结合我提供的当前游戏时间与正在执行的战术）：
@@ -58,7 +59,7 @@ export const DEFAULT_SETTINGS: CoachSettings = {
   },
 };
 
-export const DEFAULT_PROTOSS_BUILDS: BuildOrder[] = [
+export const CORE_PROTOSS_BUILDS: BuildOrder[] = [
   // =========================================================================
   // 1. PvT: 单BG速开 -> 闪烁追猎 -> 巨像/提速叉运营 (最稳天梯标准)
   // =========================================================================
@@ -789,4 +790,9 @@ export const DEFAULT_PROTOSS_BUILDS: BuildOrder[] = [
       { id: 'pvp-upg-att1', name: '地面 +1 攻击', targetSec: 290, ttsReminder: '锻炉一攻别忘了点' },
     ],
   },
+];
+
+export const DEFAULT_PROTOSS_BUILDS: BuildOrder[] = [
+  ...CORE_PROTOSS_BUILDS,
+  ...EXTRA_PROTOSS_BUILDS,
 ];

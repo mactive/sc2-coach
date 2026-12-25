@@ -554,7 +554,7 @@ function StudioWindowApp() {
             }`}
           >
             <LayoutList className="w-3.5 h-3.5" />
-            战术编排器 (3组预设)
+            战术编排器 ({builds.length}套)
           </button>
           <button
             onClick={() => setActiveTab('vision')}

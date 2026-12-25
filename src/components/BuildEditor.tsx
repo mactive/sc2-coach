@@ -9,6 +9,7 @@ import {
   RotateCcw,
   ShieldAlert,
   Sparkles,
+  Star,
   Trash2,
   Upload,
   Users,
@@ -56,10 +57,34 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
   onResetDefaults,
 }) => {
   const [subTab, setSubTab] = useState<EditorSubTab>('steps');
+  const [matchupFilter, setMatchupFilter] = useState<'ALL' | Matchup>('ALL');
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeBuild = builds.find((b) => b.id === activeBuildId) ?? builds[0];
+  const filteredBuilds =
+    matchupFilter === 'ALL'
+      ? builds
+      : builds.filter((b) => b.matchup === matchupFilter);
+
+  const matchupCounts = {
+    ALL: builds.length,
+    PvT: builds.filter((b) => b.matchup === 'PvT').length,
+    PvZ: builds.filter((b) => b.matchup === 'PvZ').length,
+    PvP: builds.filter((b) => b.matchup === 'PvP').length,
+    Custom: builds.filter((b) => b.matchup === 'Custom').length,
+  };
+
+  const handleSetDefaultForMatchup = () => {
+    if (!activeBuild) return;
+    onUpdateBuilds(
+      builds.map((b) =>
+        b.matchup === activeBuild.matchup
+          ? { ...b, isDefaultForMatchup: b.id === activeBuild.id }
+          : b
+      )
+    );
+  };
 
   const patchActiveBuild = (updater: (b: BuildOrder) => BuildOrder) => {
     if (!activeBuild) return;
@@ -263,14 +288,98 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
 
   return (
     <div className="h-full flex flex-col gap-3 overflow-hidden">
-      {/* Build Selector Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {builds.map((b) => (
+      {/* Build Selector Row with Matchup Filter */}
+      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1 text-xs">
+            {(['ALL', 'PvT', 'PvZ', 'PvP'] as const).map((mf) => (
+              <button
+                key={mf}
+                onClick={() => setMatchupFilter(mf)}
+                className={`px-2.5 py-1 rounded-lg font-semibold transition border ${
+                  matchupFilter === mf
+                    ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
+                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                {mf === 'ALL' ? '全部战术' : mf} ({matchupCounts[mf]})
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={handleSetDefaultForMatchup}
+              title="设为该对抗开局自动选中的默认战术"
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                activeBuild.isDefaultForMatchup
+                  ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
+                  : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
+              }`}
+            >
+              <Star className="w-3.5 h-3.5" />
+              {activeBuild.isDefaultForMatchup ? `${activeBuild.matchup} 默认` : '设为默认'}
+            </button>
+            <button
+              onClick={handleCreateNewBuild}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              新建
+            </button>
+            <button
+              onClick={handleDuplicateBuild}
+              title="复制当前战术"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={handleExportJson}
+              title="导出全部战术 JSON"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
+            >
+              <Download className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              title="导入战术 JSON"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
+            >
+              <Upload className="w-3.5 h-3.5" />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json"
+              className="hidden"
+              onChange={handleImportJson}
+            />
+            <button
+              onClick={onResetDefaults}
+              title="恢复内置全部 13 套神族战术"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            {builds.length > 1 && (
+              <button
+                onClick={handleDeleteBuild}
+                title="删除当前战术"
+                className="p-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/70"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 max-h-24 overflow-y-auto pr-1">
+          {filteredBuilds.map((b) => (
             <button
               key={b.id}
               onClick={() => onSelectBuild(b.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
                 b.id === activeBuild.id
                   ? 'bg-amber-500/20 border-amber-400/70 text-amber-200'
                   : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-600'
@@ -279,63 +388,15 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
               <span className="px-1 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[10px]">
                 {b.matchup}
               </span>
-              <span className="max-w-[200px] truncate">{b.name}</span>
+              {b.isDefaultForMatchup && (
+                <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+              )}
+              <span className="max-w-[210px] truncate">{b.name}</span>
+              <span className="text-[10px] px-1 rounded bg-slate-800 text-slate-400 shrink-0">
+                {b.difficulty}
+              </span>
             </button>
           ))}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={handleCreateNewBuild}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            新建战术
-          </button>
-          <button
-            onClick={handleDuplicateBuild}
-            title="复制当前战术"
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
-          >
-            <Copy className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={handleExportJson}
-            title="导出全部战术 JSON"
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
-          >
-            <Download className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            title="导入战术 JSON"
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
-          >
-            <Upload className="w-3.5 h-3.5" />
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json"
-            className="hidden"
-            onChange={handleImportJson}
-          />
-          <button
-            onClick={onResetDefaults}
-            title="恢复默认3套神族战术"
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-          {builds.length > 1 && (
-            <button
-              onClick={handleDeleteBuild}
-              title="删除当前战术"
-              className="p-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/70"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
       </div>
 

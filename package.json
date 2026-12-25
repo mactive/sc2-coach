@@ -1,7 +1,7 @@
 {
   "name": "sc2-protoss-coach",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "StarCraft II Protoss Real-Time Tactical HUD Overlay & Multimodal AI Coach",
   "type": "module",
   "scripts": {
