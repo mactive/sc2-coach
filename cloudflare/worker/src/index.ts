@@ -1,3 +1,11 @@
+import {
+  BUILDING_GUIDES,
+  MACRO_BENCHMARKS,
+  PATCH_2026_NOTES,
+  UNIT_COUNTERS,
+} from './guideData';
+import { renderPortalHtml } from './portalHtml';
+
 export interface Env {
   SC2_COACH_KV: KVNamespace;
   SYNC_ADMIN_TOKEN?: string;
@@ -72,8 +80,28 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
-      // Root health & info endpoint
+      // Root main site (HTML encyclopedia & live builds hub; ?format=json or /api/status for JSON)
       if (request.method === 'GET' && path === '/') {
+        const meta = await readMeta(env);
+        if (url.searchParams.get('format') === 'json') {
+          return jsonResponse({
+            service: 'SC2 Protoss Coach Cloud Preset API',
+            domain: 'sc2.macmeng.com',
+            status: 'ok',
+            ...meta,
+          });
+        }
+        return new Response(renderPortalHtml(meta), {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache',
+          },
+        });
+      }
+
+      // GET /api/status — JSON service health
+      if (request.method === 'GET' && path === '/api/status') {
         const meta = await readMeta(env);
         return jsonResponse({
           service: 'SC2 Protoss Coach Cloud Preset API',
@@ -81,12 +109,29 @@ export default {
           status: 'ok',
           ...meta,
           endpoints: {
+            portal: 'GET /',
+            guide: 'GET /api/guide',
             bundle: 'GET /api/bundle',
             builds: 'GET /api/builds | PUT /api/builds (Bearer Token)',
             config: 'GET /api/config | PUT /api/config (Bearer Token)',
             updateAll: 'PUT /api/bundle (Bearer Token)',
           },
         });
+      }
+
+      // GET /api/guide — 2026 Protoss macro benchmarks, unit counter matrix & building traits
+      if (request.method === 'GET' && path === '/api/guide') {
+        return jsonResponse(
+          {
+            patch: '5.0.15 (2026 Meta)',
+            patchNotes: PATCH_2026_NOTES,
+            macroBenchmarks: MACRO_BENCHMARKS,
+            unitCounters: UNIT_COUNTERS,
+            buildingGuides: BUILDING_GUIDES,
+          },
+          200,
+          'public, max-age=300'
+        );
       }
 
       // GET /api/bundle — single fast request for desktop client startup sync
