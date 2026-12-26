@@ -4,6 +4,12 @@ import {
   PATCH_2026_NOTES,
   UNIT_COUNTERS,
 } from './guideData';
+import {
+  AI_DRILL_STAGES,
+  ANTI_CHEESE_GUIDES,
+  CONTROL_GROUP_GUIDES,
+  MACRO_CYCLE_STEPS,
+} from './drillsAndDefenseData';
 import { renderPortalHtml } from './portalHtml';
 
 export interface Env {
@@ -119,13 +125,17 @@ export default {
         });
       }
 
-      // GET /api/guide — 2026 Protoss macro benchmarks, unit counter matrix & building traits
+      // GET /api/guide — 2026 Protoss macro benchmarks, drills, anti-cheese, unit counter matrix & building traits
       if (request.method === 'GET' && path === '/api/guide') {
         return jsonResponse(
           {
             patch: '5.0.15 (2026 Meta)',
             patchNotes: PATCH_2026_NOTES,
             macroBenchmarks: MACRO_BENCHMARKS,
+            macroCycleSteps: MACRO_CYCLE_STEPS,
+            controlGroupGuides: CONTROL_GROUP_GUIDES,
+            aiDrillStages: AI_DRILL_STAGES,
+            antiCheeseGuides: ANTI_CHEESE_GUIDES,
             unitCounters: UNIT_COUNTERS,
             buildingGuides: BUILDING_GUIDES,
           },

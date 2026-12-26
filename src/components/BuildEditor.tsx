@@ -297,7 +297,7 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
       <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1 text-xs">
-            {(['ALL', 'PvT', 'PvZ', 'PvP'] as const).map((mf) => (
+            {(['ALL', 'PvT', 'PvZ', 'PvP', 'Custom'] as const).map((mf) => (
               <button
                 key={mf}
                 onClick={() => setMatchupFilter(mf)}
@@ -307,7 +307,7 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
                     : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                {mf === 'ALL' ? '全部战术' : mf} ({matchupCounts[mf]})
+                {mf === 'ALL' ? '全部战术' : mf === 'Custom' ? '人机训练' : mf} ({matchupCounts[mf]})
               </button>
             ))}
           </div>

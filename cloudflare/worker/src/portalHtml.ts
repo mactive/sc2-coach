@@ -269,22 +269,30 @@ export function renderPortalHtml(meta: {
 
     <!-- Primary Tabs -->
     <nav class="tabs">
-      <button class="tab-btn active" data-tab="macro">📊 2026 神族运营基准 (2/3/4矿 · 农民 · 攻防)</button>
-      <button class="tab-btn" data-tab="builds">⚔️ 云端实战战术库 (<span id="tab-build-count">${meta.buildCount}</span>套)</button>
-      <button class="tab-btn" data-tab="counters">🛡️ 神族视角兵种克制表 (T / Z / P)</button>
-      <button class="tab-btn" data-tab="buildings">🏛️ 全种族建筑特性与侦查密码</button>
+      <button class="tab-btn active" data-tab="macro">📊 2026 运营基准</button>
+      <button class="tab-btn" data-tab="drills">🏋️ 基本功与人机训练</button>
+      <button class="tab-btn" data-tab="cheese">🚨 反狗招急救手册</button>
+      <button class="tab-btn" data-tab="builds">⚔️ 云端实战战术 (<span id="tab-build-count">${meta.buildCount}</span>套)</button>
+      <button class="tab-btn" data-tab="counters">🛡️ 兵种克制表</button>
+      <button class="tab-btn" data-tab="buildings">🏛️ 建筑与侦查密码</button>
     </nav>
 
     <!-- TAB 1: 2026 MACRO BENCHMARKS -->
     <section id="panel-macro"></section>
 
-    <!-- TAB 2: CLOUD BUILDS -->
+    <!-- TAB 2: MACRO FUNDAMENTALS & VS-AI DRILLS -->
+    <section id="panel-drills" class="hidden"></section>
+
+    <!-- TAB 3: ANTI-CHEESE PLAYBOOK -->
+    <section id="panel-cheese" class="hidden"></section>
+
+    <!-- TAB 4: CLOUD BUILDS -->
     <section id="panel-builds" class="hidden"></section>
 
-    <!-- TAB 3: UNIT COUNTERS -->
+    <!-- TAB 5: UNIT COUNTERS -->
     <section id="panel-counters" class="hidden"></section>
 
-    <!-- TAB 4: BUILDING TRAITS -->
+    <!-- TAB 6: BUILDING TRAITS -->
     <section id="panel-buildings" class="hidden"></section>
 
     <footer>
@@ -297,6 +305,8 @@ export function renderPortalHtml(meta: {
     const state = {
       tab: 'macro',
       macroMatchup: 'PvT',
+      cheeseRace: 'ALL',
+      cheeseSearch: '',
       buildFilter: 'ALL',
       buildSearch: '',
       selectedBuildId: '',
@@ -351,9 +361,161 @@ export function renderPortalHtml(meta: {
 
     function renderAll() {
       renderMacro();
+      renderDrills();
+      renderCheese();
       renderBuilds();
       renderCounters();
       renderBuildings();
+    }
+
+    function renderDrills() {
+      const el = document.getElementById('panel-drills');
+      if (!state.guide) return;
+      const { macroCycleSteps = [], controlGroupGuides = [], aiDrillStages = [] } = state.guide;
+
+      el.innerHTML = \`
+        <div class="section-title">神族 15 秒核心运营闭环（练到条件反射，打仗家里也不乱）</div>
+        <div class="grid-4">
+          \${macroCycleSteps.map(s => \`
+            <div class="card" style="border-top:2px solid var(--cyan)">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <span class="tag tag-cyan" style="margin:0">\${esc(s.step)}</span>
+                <span class="tag tag-gold" style="margin:0">\${esc(s.hotkey)}</span>
+              </div>
+              <h3 class="card-title">\${esc(s.title)}</h3>
+              <p style="margin:0 0 8px;font-size:13px;color:#dbeafe">\${esc(s.action)}</p>
+              <div style="padding:7px 9px;border-radius:8px;background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.3);font-size:12px;color:#fef08a">
+                \${esc(s.rule)}
+              </div>
+            </div>
+          \`).join('')}
+        </div>
+
+        <div class="section-title" style="margin-top:26px">5 阶段打电脑（AI）基本功进阶打卡流程</div>
+        <div class="grid-2">
+          \${aiDrillStages.map(d => \`
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+              <div>
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px">
+                  <span class="tag tag-gold" style="margin:0">\${esc(d.stage)}</span>
+                  <span class="tag tag-emerald" style="margin:0">\${esc(d.opponent)} · \${esc(d.duration)}</span>
+                </div>
+                <h3 class="card-title" style="font-size:16px">\${esc(d.title)}</h3>
+                <div style="margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(6,10,19,0.65);border:1px solid var(--border)">
+                  <div style="font-size:12px;font-weight:700;color:#6ee7b7;margin-bottom:4px">✅ 验收及格线（打卡标准）：</div>
+                  <ul style="margin:0;padding-left:18px;font-size:12.5px;color:#e2e8f0">
+                    \${d.passCriteria.map(c => \`<li style="margin-bottom:3px">\${esc(c)}</li>\`).join('')}
+                  </ul>
+                </div>
+                <p class="text-muted" style="margin:0;font-size:12.5px"><strong style="color:#67e8f9">训练方法：</strong>\${esc(d.method)}</p>
+              </div>
+              \${d.coachBuildId ? \`
+                <div>
+                  <button class="pill-btn active" onclick="jumpToBuild('\${esc(d.coachBuildId)}')">
+                    🎯 查看配套桌面教练语音打卡流程 →
+                  </button>
+                </div>
+              \` : ''}
+            </div>
+          \`).join('')}
+        </div>
+
+        <div class="section-title" style="margin-top:26px">神族实战编队与快捷键规范（彻底戒掉 F2 全选坏习惯）</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:140px">按键 / 编队</th>
+                <th style="width:320px">推荐绑定目标</th>
+                <th>为什么这样绑（实战收益）</th>
+              </tr>
+            </thead>
+            <tbody>
+              \${controlGroupGuides.map(g => \`
+                <tr>
+                  <td class="mono text-gold" style="font-size:14px">\${esc(g.key)}</td>
+                  <td><strong>\${esc(g.target)}</strong></td>
+                  <td style="color:#cbd5e1">\${esc(g.why)}</td>
+                </tr>
+              \`).join('')}
+            </tbody>
+          </table>
+        </div>
+      \`;
+    }
+
+    function renderCheese() {
+      const el = document.getElementById('panel-cheese');
+      if (!state.guide) return;
+      const all = state.guide.antiCheeseGuides || [];
+      const q = state.cheeseSearch.trim().toLowerCase();
+      const list = all.filter(c => {
+        if (state.cheeseRace !== 'ALL' && c.race !== state.cheeseRace) return false;
+        if (q && !(c.name + ' ' + c.en + ' ' + c.scoutSignal + ' ' + c.first10Sec.join(' ') + ' ' + c.followUp).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const counts = {
+        ALL: all.length,
+        Terran: all.filter(c => c.race === 'Terran').length,
+        Protoss: all.filter(c => c.race === 'Protoss').length,
+        Zerg: all.filter(c => c.race === 'Zerg').length,
+      };
+
+      el.innerHTML = \`
+        <div class="card" style="margin-bottom:14px;border-left:3px solid var(--rose);background:rgba(136,19,55,0.14)">
+          <div style="font-weight:800;color:#fda4af;margin-bottom:4px">🚨 反狗招核心心态口诀：早侦查、不贪矿、立电池、守住即赢！</div>
+          <div style="font-size:13px;color:#fecdd3">对方放狗招（拍地堡、拍光炮、野兵营、12D、卡二矿）本质是牺牲自己经济赌你慌乱失误。只要 1:15–1:30 探路发现异常，果断取消或延后二矿、按下面「前 10 秒黄金急救」稳住阵脚，守住第一波基本直接锁定胜局！</div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="pill-group">
+            \${[
+              ['ALL', '全部狗招 (' + counts.ALL + ')'],
+              ['Terran', '防人族狗招：地堡/死神/BE卡矿 (' + counts.Terran + ')'],
+              ['Protoss', '防神族狗招：光炮/野BG/野虚空 (' + counts.Protoss + ')'],
+              ['Zerg', '防虫族狗招：孵化场卡矿/12D/毒爆虫洞 (' + counts.Zerg + ')'],
+            ].map(([val, label]) => \`
+              <button class="pill-btn \${state.cheeseRace === val ? 'active' : ''}" onclick="setCheeseRace('\${val}')">\${label}</button>
+            \`).join('')}
+          </div>
+          <input class="search-input" placeholder="秒搜狗招（如：地堡、光炮、卡矿、死神、12D、虫洞）..." value="\${esc(state.cheeseSearch)}" oninput="setCheeseSearch(this.value)" />
+        </div>
+
+        <div class="grid-2">
+          \${list.map(c => \`
+            <div class="card" style="border-color:rgba(251,113,133,0.38)">
+              <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;margin-bottom:6px">
+                <div>
+                  <div style="font-size:16px;font-weight:800;color:#fff">\${esc(c.name)}</div>
+                  <div class="mono text-muted" style="font-size:11.5px">\${esc(c.en)}</div>
+                </div>
+                <span class="tag \${c.race === 'Terran' ? 'tag-cyan' : c.race === 'Zerg' ? 'tag-purple' : 'tag-gold'}" style="margin:0">\${esc(c.race)}</span>
+              </div>
+              <div class="mono text-rose" style="font-size:12px;margin-bottom:8px">⏱️ 高发时间：\${esc(c.dangerTime)}</div>
+
+              <div style="padding:8px 10px;border-radius:8px;background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.3);font-size:12.5px;color:#fef08a;margin-bottom:8px">
+                <strong>👁️ 最早侦查信号：</strong>\${esc(c.scoutSignal)}
+              </div>
+
+              <div style="padding:9px 11px;border-radius:8px;background:rgba(16,185,129,0.09);border:1px solid rgba(52,211,153,0.32);font-size:12.5px;color:#d1fae5;margin-bottom:8px">
+                <div style="font-weight:800;color:#6ee7b7;margin-bottom:4px">⚡ 前 10 秒黄金急救操作：</div>
+                <ol style="margin:0;padding-left:18px">
+                  \${c.first10Sec.map(step => \`<li style="margin-bottom:4px">\${esc(step)}</li>\`).join('')}
+                </ol>
+              </div>
+
+              <div style="font-size:12.5px;color:#bae6fd;margin-bottom:8px">
+                <strong>🔄 守住后反打转型：</strong>\${esc(c.followUp)}
+              </div>
+
+              <div style="padding:7px 9px;border-radius:8px;background:rgba(136,19,55,0.22);border:1px solid rgba(251,113,133,0.35);font-size:12px;color:#fecdd3">
+                \${esc(c.fatalMistake)}
+              </div>
+            </div>
+          \`).join('')}
+        </div>
+      \`;
     }
 
     function renderMacro() {
@@ -485,14 +647,15 @@ export function renderPortalHtml(meta: {
         PvT: all.filter(b => b.matchup === 'PvT').length,
         PvZ: all.filter(b => b.matchup === 'PvZ').length,
         PvP: all.filter(b => b.matchup === 'PvP').length,
+        Custom: all.filter(b => b.matchup === 'Custom').length,
       };
 
       el.innerHTML = \`
         <div class="filter-bar">
           <div class="pill-group">
-            \${['ALL', 'PvT', 'PvZ', 'PvP'].map(m => \`
+            \${['ALL', 'PvT', 'PvZ', 'PvP', 'Custom'].map(m => \`
               <button class="pill-btn \${state.buildFilter === m ? 'active' : ''}" onclick="setBuildFilter('\${m}')">
-                \${m === 'ALL' ? '全部战术' : m} (\${counts[m]})
+                \${m === 'ALL' ? '全部战术' : m === 'Custom' ? '人机训练' : m} (\${counts[m]})
               </button>
             \`).join('')}
           </div>
@@ -699,24 +862,34 @@ export function renderPortalHtml(meta: {
     }
 
     // Event handlers exposed to window
+    function switchTab(next) {
+      state.tab = next;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === next));
+      ['macro', 'drills', 'cheese', 'builds', 'counters', 'buildings'].forEach(id => {
+        document.getElementById('panel-' + id).classList.toggle('hidden', id !== next);
+      });
+    }
+
     window.setMacroMatchup = m => { state.macroMatchup = m; renderMacro(); };
+    window.setCheeseRace = r => { state.cheeseRace = r; renderCheese(); };
+    window.setCheeseSearch = v => { state.cheeseSearch = v; renderCheese(); };
     window.setBuildFilter = m => { state.buildFilter = m; renderBuilds(); };
     window.setBuildSearch = v => { state.buildSearch = v; renderBuilds(); };
     window.selectBuild = id => { state.selectedBuildId = id; renderBuilds(); };
+    window.jumpToBuild = id => {
+      state.buildFilter = 'ALL';
+      state.selectedBuildId = id;
+      renderBuilds();
+      switchTab('builds');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
     window.setCounterRace = r => { state.counterRace = r; renderCounters(); };
     window.setCounterSearch = v => { state.counterSearch = v; renderCounters(); };
     window.setBuildingRace = r => { state.buildingRace = r; renderBuildings(); };
     window.setBuildingSearch = v => { state.buildingSearch = v; renderBuildings(); };
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const next = btn.dataset.tab;
-        state.tab = next;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === next));
-        ['macro', 'builds', 'counters', 'buildings'].forEach(id => {
-          document.getElementById('panel-' + id).classList.toggle('hidden', id !== next);
-        });
-      });
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
     init().catch(err => {
