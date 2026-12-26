@@ -85,8 +85,19 @@ const cloudConfig = {
   ],
 };
 
+let nextVersion = 1;
+const metaPath = path.join(outDir, 'meta.json');
+if (fs.existsSync(metaPath)) {
+  try {
+    const prev = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+    if (typeof prev.version === 'number') nextVersion = prev.version + 1;
+  } catch {
+    // ignore
+  }
+}
+
 const meta = {
-  version: 1,
+  version: nextVersion,
   updatedAt: new Date().toISOString(),
   buildCount: DEFAULT_PROTOSS_BUILDS.length,
 };

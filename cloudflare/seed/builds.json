@@ -2388,5 +2388,410 @@
         "ttsReminder": "锻炉一攻点了吗"
       }
     ]
+  },
+  {
+    "id": "pvp-4gate-proxy-wall",
+    "name": "PvP 标准单矿 4BG 速攻（野 1 水晶 + 野 1 兵营 · 家里堵口）",
+    "matchup": "PvP",
+    "difficulty": "入门",
+    "summary": "PvP 最经典暴力、执行极简的单矿 4BG 速攻！家里主矿斜坡建筑学严格堵口防反咬与使徒飘家，外面偷拍 1 水晶 + 1 野 BG 激活「3.6 秒快折跃区」，3:10 折跃门瞬间完成，两轮 4BG 追猎/叉子直接冲垮对手二矿与高地！",
+    "coreGoal": "20 农民单矿满采停农，主矿斜坡堵口不漏使徒，3:10 准时在野 BG 快折跃区 4BG 爆发带走对手",
+    "steps": [
+      {
+        "id": "pvp-4g-1",
+        "timeSec": 17,
+        "supply": 14,
+        "title": "主矿高地斜坡旁下 1 号水晶 (Pylon) — 准备斜坡堵口",
+        "detail": "1 号水晶贴着主矿高地坡口内侧放下，确保能量圈覆盖坡口两侧用于建筑学堵口！基地 50 能量立刻拍星空加速补农民。",
+        "category": "build",
+        "tts": "14人口在主矿高地斜坡下第一个水晶，准备堵口",
+        "advanceWarnSec": 4,
+        "critical": true
+      },
+      {
+        "id": "pvp-4g-2",
+        "timeSec": 34,
+        "supply": 15,
+        "title": "主矿斜坡口下第 1 座 BG（堵住斜坡一侧）",
+        "detail": "紧贴主矿斜坡边缘放第 1 座 BG，开始构筑防探路与防使徒的高地城墙。",
+        "category": "build",
+        "tts": "15人口在斜坡口下第一座BG开始堵口",
+        "advanceWarnSec": 4
+      },
+      {
+        "id": "pvp-4g-3",
+        "timeSec": 46,
+        "supply": 16,
+        "title": "下第 1 座气矿 (Assimilator) — 单气足矣！",
+        "detail": "标准 4BG 速攻只需 1 座气矿（3 农民采满）即可支撑折跃门 + 追猎/狂热者混编；若想纯追猎可 17 人口补第 2 气，但单气矿叉追混编爆发最快！",
+        "category": "build",
+        "tts": "16人口下第一座气矿，造好拉3个农民采气",
+        "advanceWarnSec": 4
+      },
+      {
+        "id": "pvp-4g-4",
+        "timeSec": 58,
+        "supply": 17,
+        "title": "派 1 个农民出门侦查，并绕去对手二/三矿外围阴影处待命！",
+        "detail": "假装普通探路进对面看一眼对手是不是野建筑，然后悄悄撤出藏在对手三矿外侧高地死角准备拍野水晶！",
+        "category": "scout",
+        "tts": "17人口派一个农民出门侦查，顺路找隐蔽点准备拍野水晶",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-4g-5",
+        "timeSec": 64,
+        "supply": 18,
+        "title": "主矿斜坡口下第 2 座 BG（与 1 号 BG 形成高地半堵口）",
+        "detail": "斜坡口只留 1 个单位宽度的门缝！防止对手前期双使徒或狂热者直接冲进你主矿杀农民。",
+        "category": "build",
+        "tts": "18人口在斜坡下第二座BG，留一格门缝完成堵口",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-4g-6",
+        "timeSec": 82,
+        "supply": 20,
+        "title": "下控制芯核 (BY) + 🛑 停农在 19~20 农民（主矿 16 矿 + 3 气满采）！",
+        "detail": "BY 放在主矿斜坡旁补强建筑学！农民精确停在 19~20 个，不要再多造农民，省下全部晶体矿拍 4BG 与暴兵！",
+        "category": "macro",
+        "tts": "20人口下BY，农民停在19到20个不再补农，全力准备4BG速攻",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-4g-7",
+        "timeSec": 102,
+        "supply": 21,
+        "title": "🔥 外面农民拍下「野水晶 (Proxy Pylon)」+ 家里补 2 号水晶防卡人口",
+        "detail": "千万别卡 23 人口！外面野水晶放在对手三矿外侧贴近进攻路线的位置，不要太近被对手二矿视野直接发现。",
+        "category": "build",
+        "tts": "外面农民拍下野水晶，家里同时补第二个水晶防止卡人口",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-4g-8",
+        "timeSec": 122,
+        "supply": 22,
+        "title": "⚡ BY完成：第一时间点折跃门（全程连续星空加速！）+ 造第 1 个追猎/叉子守坡口",
+        "detail": "所有基地能量 100% 砸给折跃门研究！同时家里拍下第 3 座 BG，外面野水晶旁拍下第 4 座「野 BG」——野 BG 会把野水晶升级为 3.6 秒极速折跃区！",
+        "category": "upgrade",
+        "tts": "BY好了！立刻点折跃门并连续拍星空加速！家里下3号BG，外面野水晶旁拍下野4号BG",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-4g-9",
+        "timeSec": 148,
+        "supply": 25,
+        "title": "继续造第 2 个追猎/使徒清理探路单位，门缝兵按 H 守好家里堵口",
+        "detail": "确保对手的侦查农民/幻象看不到你家里停农和 3BG，家里斜坡门缝一定留 1 个单位按 H 站稳防对面使徒偷家。",
+        "category": "timing",
+        "tts": "清理对手侦查，门口单位按H守好坡口，继续给折跃门拍加速",
+        "advanceWarnSec": 5
+      },
+      {
+        "id": "pvp-4g-10",
+        "timeSec": 172,
+        "supply": 28,
+        "title": "家里初始 2~3 个兵提前出门向野 BG 集结，外面补第 2 个野水晶防被点断电",
+        "detail": "折跃门还剩最后 15 秒！外面补第二个备份水晶防止对面点爆单水晶断你折跃。",
+        "category": "timing",
+        "tts": "初始部队向野兵营集结，外面补一个备份水晶防断电",
+        "advanceWarnSec": 5
+      },
+      {
+        "id": "pvp-4g-11",
+        "timeSec": 190,
+        "supply": 30,
+        "title": "⚔️ 3:10 折跃门完成！野 BG 快折跃区瞬间刷出第一波 4 个兵（2追猎+2叉子）强攻！",
+        "detail": "趁对手刚拍二矿或还没出不朽者的绝对真空期直接冲进对手二矿/高地！优先集火点爆对手护盾电池，狂热者顶前面吸收火力！",
+        "category": "timing",
+        "tts": "3分10秒折跃门好了！立刻在野兵营快刷第一轮4个兵，直接强冲对手二矿和高地",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvp-4g-12",
+        "timeSec": 215,
+        "supply": 38,
+        "title": "⚔️ 3:35 第二波 4BG 续兵！狂热者冲坡口吸收伤害，追猎点杀电池与对手追猎！",
+        "detail": "别卡人口！每 23 秒卡 CD 准时在野 BG 旁边快刷 4 个兵，持续压死对手直到 GG！",
+        "category": "timing",
+        "tts": "第二轮4BG刷兵CD好了！立刻刷满追猎和狂热者，优先点掉对面电池一波带走",
+        "advanceWarnSec": 5,
+        "critical": true
+      }
+    ],
+    "macroLoops": [
+      {
+        "id": "pvp-4g-loop-chrono",
+        "name": "折跃门全程星空加速",
+        "startSec": 122,
+        "endSec": 190,
+        "intervalSec": 22,
+        "tts": "把星空加速拍给折跃门研究",
+        "badgeText": "加速给折跃门！",
+        "enabled": true
+      },
+      {
+        "id": "pvp-4g-loop-warp",
+        "name": "4BG 卡CD快刷不卡人口",
+        "startSec": 192,
+        "endSec": 320,
+        "intervalSec": 23,
+        "tts": "4BG好了立刻在野兵营刷兵，提前补水晶防卡人口",
+        "badgeText": "野BG快刷+补水晶",
+        "enabled": true
+      }
+    ],
+    "enemyThreats": [
+      {
+        "id": "pvp-4g-t1",
+        "timeSec": 155,
+        "title": "对手双使徒飘进你主矿换家",
+        "scoutClue": "你主力前压时对手两个使徒往你家跑",
+        "response": "靠家里斜坡堵口 + 留 1 个追猎/叉子在门缝按 H 彻底卡死使徒！千万别开城门放使徒进来",
+        "tts": "注意守好主矿斜坡堵口，别让对手使徒溜进主矿杀农民",
+        "severity": "danger"
+      },
+      {
+        "id": "pvp-4g-t2",
+        "timeSec": 200,
+        "title": "对手高地双电池 + 哨兵力场死守坡口",
+        "scoutClue": "对手放弃二矿，高地坡口立双电池加哨兵放力场",
+        "response": "拆掉对手二矿后别硬撞力场送叉子！追猎卡视野点电池，等力场消失配合多波狂热者强冲上高地",
+        "tts": "如果对手高地力场死守，先拆光二矿，等力场结束一拥而上",
+        "severity": "warning"
+      }
+    ],
+    "keyUpgrades": [
+      {
+        "id": "pvp-4g-u1",
+        "name": "折跃门 (全程加速)",
+        "targetSec": 124,
+        "ttsReminder": "BY好了立刻点折跃门并拍加速"
+      },
+      {
+        "id": "pvp-4g-u2",
+        "name": "外面野 BG (激活快折跃)",
+        "targetSec": 132,
+        "ttsReminder": "别忘了在野水晶旁拍下野BG激活快折跃"
+      }
+    ]
+  },
+  {
+    "id": "pvt-8gate-prism-chargelot-allin",
+    "name": "PvT 空投 8BG 提速叉极限进攻（32农断气一波）",
+    "matchup": "PvT",
+    "difficulty": "标准天梯",
+    "summary": "PvT 最凶狠、最具欺骗性的两矿极限一波！前 3 分钟完全伪装成正常双开运营，32 农民两矿纯采矿精确停农并「全部撤离气矿」，暴补 8 座 BG + 折跃棱镜 + 狂热者冲锋，4:50 起每轮 8 个提速叉空投人族主矿+正面双线撕碎生化与坦克！",
+    "coreGoal": "32 农民满采两矿晶体矿、撤空采气农民，4:50 折跃棱镜准时进人族主矿每轮狂刷 8 个冲锋叉直接打穿！",
+    "steps": [
+      {
+        "id": "pvt-8gc-1",
+        "timeSec": 17,
+        "supply": 14,
+        "title": "主矿斜坡下 1 号水晶 (Pylon)",
+        "detail": "完全伪装成标准双开！50 能量给基地拍星空加速补农民。",
+        "category": "build",
+        "tts": "14人口下第一个水晶，伪装标准开局不停补农民",
+        "advanceWarnSec": 4
+      },
+      {
+        "id": "pvt-8gc-2",
+        "timeSec": 36,
+        "supply": 16,
+        "title": "下第 1 座气矿 + 17 人口下 1 号 BG（派农民侦查人族）",
+        "detail": "侦查确认人族不是极端单矿野兵营；面对人族标准 1-1-1 双开或三指挥中心开局，本战术胜率极高！",
+        "category": "scout",
+        "tts": "16人口下气矿，17人口下BG并派农民去侦查人族",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-8gc-3",
+        "timeSec": 84,
+        "supply": 20,
+        "title": "拍二矿基地 (Nexus) + 21 人口下控制芯核 (BY)",
+        "detail": "保持双基地农民加速生产，尽快冲到 32 农民纯矿满采。",
+        "category": "build",
+        "tts": "20人口拍二矿，21人口下BY",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-8gc-4",
+        "timeSec": 102,
+        "supply": 22,
+        "title": "下第 2 座气矿（短暂采够科技气就撤！）+ 补 2 号水晶",
+        "detail": "短时间采双气是为了第一时间凑齐 VC + 冲锋 + VR 的总共 300 气，凑够后立刻全部撤回采矿！",
+        "category": "build",
+        "tts": "22人口补二气和第二个水晶，不要卡人口",
+        "advanceWarnSec": 5
+      },
+      {
+        "id": "pvt-8gc-5",
+        "timeSec": 132,
+        "supply": 24,
+        "title": "BY完成：加速出 1 个使徒防死神 + 第一时间拍暮光议会 (VC)！",
+        "detail": "接着 27 人口立刻点折跃门 + 补 1 个追猎驱赶死神和侦查的收割者，掩护家里即将暴拍的 8BG！",
+        "category": "build",
+        "tts": "BY好了出使徒防死神，立刻拍下暮光议会VC并点折跃门",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-8gc-6",
+        "timeSec": 168,
+        "supply": 30,
+        "title": "下机械台 (VR) + 准备停农撤气！",
+        "detail": "VR 造好马上出折跃棱镜（棱镜只花 250 矿、0 气！）。",
+        "category": "build",
+        "tts": "下机械台VR，准备造折跃棱镜",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-8gc-7",
+        "timeSec": 185,
+        "supply": 34,
+        "title": "🔥 核心节点：VC点冲锋 (Charge · 连续加速) + 🛑 32 农民停农 + 撤空所有采气农民！",
+        "detail": "极度关键！点完冲锋和 VR 后立刻把两个气矿里的 6 个农民全部拉回主副矿采晶体矿（16/16 + 16/16 满采），同时先拍下第 2、3、4 座 BG！",
+        "category": "upgrade",
+        "tts": "核心操作！VC立刻点冲锋并拍加速，32农民停农，把气矿农民全部拉出来采晶体矿，先补到4座BG",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvt-8gc-8",
+        "timeSec": 215,
+        "supply": 38,
+        "title": "VR完成：立刻双星空加速造折跃棱镜 (Warp Prism)！",
+        "detail": "把加速拍给棱镜和冲锋！同时把家里第 5、6、7、8 座 BG 全部拍齐（总计 8 座 BG！），提前多拍 2~3 个水晶防待会卡人口！",
+        "category": "build",
+        "tts": "VR好了加速出折跃棱镜！把BG疯狂补满到8座，多拍几个水晶别卡人口",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvt-8gc-9",
+        "timeSec": 255,
+        "supply": 44,
+        "title": "棱镜出厂！装上前期使徒/追猎贴地图边缘飞往人族主矿，其余兵往正面集结",
+        "detail": "如果人族二矿有地堡堵口，棱镜直接飞主矿高地空投撕碎后方生产建筑与 SCV，逼迫人族主力回救！",
+        "category": "timing",
+        "tts": "折跃棱镜好了！贴地图边缘直飞人族主矿准备空投，提前检查水晶人口",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-8gc-10",
+        "timeSec": 285,
+        "supply": 48,
+        "title": "⚔️ 4:45 冲锋完成！棱镜展开瞬间刷出第一波 8 个提速叉！",
+        "detail": "8 个冲锋叉直接空投人族主矿矿区/兵营群，或者主矿空投 4 个 + 正面刷 4 个同时冲击二矿地堡与坦克！注意棱镜血量千万别被枪兵白点掉！",
+        "category": "timing",
+        "tts": "4分45秒冲锋好了！棱镜展开瞬间刷满8个提速叉冲锋屠杀，保住棱镜别送掉",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvt-8gc-11",
+        "timeSec": 308,
+        "supply": 64,
+        "title": "⚔️ 5:08 第二波 8 个提速叉落地（场上 16 冲锋叉海）！",
+        "detail": "人族此时刚出少量枪兵或 1 台坦克，16 个提速叉贴脸直接触发坦克友伤、瞬间融化所有生化部队！把星空加速全部拍给 8 座 BG 缩短刷兵 CD！",
+        "category": "timing",
+        "tts": "第二波8个提速叉好了！立刻刷满贴脸包夹人族坦克和枪兵，加速全给BG",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-8gc-12",
+        "timeSec": 332,
+        "supply": 80,
+        "title": "⚔️ 5:32 第三波 8 提速叉持续洪流平推！",
+        "detail": "不要停手！每 20 秒一波 8 个冲锋叉涌进主副矿，优先砍爆人族兵营挂件、重工与 SCV，彻底打崩人族经济！",
+        "category": "timing",
+        "tts": "第三波8个提速叉继续刷满，拆光人族兵营和农民终结比赛",
+        "advanceWarnSec": 5
+      }
+    ],
+    "macroLoops": [
+      {
+        "id": "pvt-8gc-loop-probe",
+        "name": "前3分钟冲到32农满采",
+        "startSec": 35,
+        "endSec": 185,
+        "intervalSec": 20,
+        "tts": "持续补农民，目标是32农民两矿满采晶体矿",
+        "badgeText": "冲32农后停农",
+        "enabled": true
+      },
+      {
+        "id": "pvt-8gc-loop-pylon",
+        "name": "每轮刷8叉耗16人口：双拍水晶！",
+        "startSec": 235,
+        "endSec": 400,
+        "intervalSec": 24,
+        "tts": "8BG刷叉子极其耗人口，立刻双拍水晶防卡人口",
+        "badgeText": "双拍水晶！每轮16人口",
+        "enabled": true
+      },
+      {
+        "id": "pvt-8gc-loop-warp",
+        "name": "棱镜卡CD狂刷8冲锋叉",
+        "startSec": 285,
+        "endSec": 420,
+        "intervalSec": 22,
+        "tts": "棱镜立刻刷满8个提速叉，别卡钱",
+        "badgeText": "8BG 狂刷提速叉！",
+        "enabled": true
+      }
+    ],
+    "enemyThreats": [
+      {
+        "id": "pvt-8gc-t1",
+        "timeSec": 235,
+        "title": "人族提前空投寡妇雷或隐形女妖骚扰",
+        "scoutClue": "你没有 OB 反隐，3:55 看到空投红点或隐形水波纹",
+        "response": "不要慌！拉农民躲开雷/女妖，你只剩 45 秒就 8BG 冲锋叉空投进他主矿，果断换家或直接冲烂他家！",
+        "tts": "注意防3分55秒人族地雷或女妖，拉好农民，绝不改变8BG提速叉进攻节奏",
+        "severity": "danger"
+      },
+      {
+        "id": "pvt-8gc-t2",
+        "timeSec": 295,
+        "title": "人族出蓝火火蝠 / 大量地雷防叉子",
+        "scoutClue": "棱镜看到重工挂反应堆暴火蝠或满地埋雷",
+        "response": "先单拉 1~2 个叉子冲上去踩爆寡妇雷，其余叉子立刻绕过火蝠直砍 SCV 与兵营生产建筑！",
+        "tts": "遇地雷先派单个叉子踩雷排雷，绕开火蝠优先砍农民和兵营",
+        "severity": "warning"
+      }
+    ],
+    "keyUpgrades": [
+      {
+        "id": "pvt-8gc-u1",
+        "name": "狂热者冲锋 (Charge)",
+        "targetSec": 188,
+        "ttsReminder": "VC好了立刻点冲锋并拍满加速"
+      },
+      {
+        "id": "pvt-8gc-u2",
+        "name": "撤空采气农民回采晶体矿",
+        "targetSec": 195,
+        "ttsReminder": "冲锋和VR点完立刻把采气农民全部拉回采矿"
+      },
+      {
+        "id": "pvt-8gc-u3",
+        "name": "补齐 8 座 BG + 折跃棱镜",
+        "targetSec": 230,
+        "ttsReminder": "确认8座BG和折跃棱镜全部就位"
+      }
+    ]
   }
 ]
