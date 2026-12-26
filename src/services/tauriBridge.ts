@@ -1,4 +1,5 @@
 import { Sc2GameState, VisionProvider } from '../types/coach';
+import { ReplayFileItem } from '../types/replay';
 
 export function isTauriEnv(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -59,6 +60,34 @@ export async function invokeVisionProxy(payload: {
 }): Promise<string> {
   const { invoke } = await import('@tauri-apps/api/core');
   return invoke<string>('vision_analyze_proxy', { payload });
+}
+
+export async function invokeTextLlmProxy(payload: {
+  provider: VisionProvider;
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  prompt: string;
+}): Promise<string> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke<string>('text_llm_proxy', { payload });
+}
+
+export async function listRecentSc2Replays(limit = 20): Promise<ReplayFileItem[]> {
+  if (!isTauriEnv()) return [];
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke<ReplayFileItem[]>('list_recent_sc2_replays', { limit });
+}
+
+export async function readReplayFileBytes(path: string): Promise<Uint8Array> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  const b64 = await invoke<string>('read_replay_file_base64', { path });
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return bytes;
 }
 
 export async function emitCrossWindowEvent<T>(event: string, payload: T): Promise<void> {

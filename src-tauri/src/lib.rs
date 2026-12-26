@@ -1,11 +1,13 @@
+mod replay_files;
 mod sc2_api;
 mod screen_capture;
 mod vision_proxy;
 
+use replay_files::ReplayFileItem;
 use sc2_api::Sc2GameState;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager, State};
-use vision_proxy::VisionProxyPayload;
+use vision_proxy::{TextLlmPayload, VisionProxyPayload};
 
 struct OverlayLockState(AtomicBool);
 
@@ -25,6 +27,21 @@ async fn capture_screen_base64(max_width: Option<u32>) -> Result<String, String>
 #[tauri::command]
 async fn vision_analyze_proxy(payload: VisionProxyPayload) -> Result<String, String> {
     vision_proxy::call_vision_llm(payload).await
+}
+
+#[tauri::command]
+async fn text_llm_proxy(payload: TextLlmPayload) -> Result<String, String> {
+    vision_proxy::call_text_llm(payload).await
+}
+
+#[tauri::command]
+fn list_recent_sc2_replays(limit: Option<usize>) -> Vec<ReplayFileItem> {
+    replay_files::list_recent_replays(limit.unwrap_or(20))
+}
+
+#[tauri::command]
+fn read_replay_file_base64(path: String) -> Result<String, String> {
+    replay_files::read_replay_base64(&path)
 }
 
 #[tauri::command]
@@ -95,6 +112,9 @@ pub fn run() {
             poll_sc2_client_api,
             capture_screen_base64,
             vision_analyze_proxy,
+            text_llm_proxy,
+            list_recent_sc2_replays,
+            read_replay_file_base64,
             set_overlay_click_through,
             set_overlay_visible,
             toggle_overlay_visibility,

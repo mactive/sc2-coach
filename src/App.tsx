@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Brain,
   Cloud,
+  FileSearch,
   LayoutList,
   RefreshCw,
   Settings,
@@ -53,8 +54,9 @@ import { SimulatorBar } from './components/SimulatorBar';
 import { BuildEditor } from './components/BuildEditor';
 import { VisionCoachPanel } from './components/VisionCoachPanel';
 import { VoiceAndOverlaySettings } from './components/VoiceAndOverlaySettings';
+import { ReplayAnalyzerPanel } from './components/ReplayAnalyzerPanel';
 
-type MainTab = 'builds' | 'vision' | 'settings';
+type MainTab = 'builds' | 'replay' | 'vision' | 'settings';
 
 const INITIAL_GAME_STATE: Sc2GameState = {
   source: 'disconnected',
@@ -662,7 +664,18 @@ function StudioWindowApp() {
             }`}
           >
             <LayoutList className="w-3.5 h-3.5" />
-            战术编排器 ({builds.length}套)
+            战术编排 ({builds.length}套)
+          </button>
+          <button
+            onClick={() => setActiveTab('replay')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition ${
+              activeTab === 'replay'
+                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/50'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <FileSearch className="w-3.5 h-3.5" />
+            录像复盘
           </button>
           <button
             onClick={() => setActiveTab('vision')}
@@ -673,7 +686,7 @@ function StudioWindowApp() {
             }`}
           >
             <Brain className="w-3.5 h-3.5" />
-            AI 识图教练
+            AI 识图
           </button>
           <button
             onClick={() => setActiveTab('settings')}
@@ -684,7 +697,7 @@ function StudioWindowApp() {
             }`}
           >
             <Settings className="w-3.5 h-3.5" />
-            语音 / 悬浮窗设置
+            设置
           </button>
         </nav>
 
@@ -801,6 +814,10 @@ function StudioWindowApp() {
                   void emitCrossWindowEvent(BUILD_SYNC_EVENT, defaults);
                 }}
               />
+            )}
+
+            {activeTab === 'replay' && (
+              <ReplayAnalyzerPanel settings={settings} />
             )}
 
             {activeTab === 'vision' && (

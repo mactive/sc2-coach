@@ -36,7 +36,11 @@
    - 预设战术与云端配置托管在 Cloudflare Workers + KV（源码位于 `cloudflare/worker/`）。
    - 客户端启动时默认自动从 `https://sc2.macmeng.com/api/bundle` 拉取最新预设战术并智能合并（保留你的本地自定义战术，且绝不覆盖本机 AI API Key）。
    - 在「语音 / 悬浮窗设置」中填入同步管理令牌 (`SYNC_ADMIN_TOKEN`) 后，可一键把你在控制台编排好的战术直接推送发布到 `sc2.macmeng.com`。
-6. **内置 SC2 对局模拟器（macOS / Windows 均可直接调试）**
+6. **内置 `.SC2Replay` 录像复盘分析器（v1.3.0 新增 · 零外部依赖）**
+   - 自动扫描本机 Windows `文档\StarCraft II\Accounts\...\Replays` 目录（含 OneDrive 文档路径）列出最近对局，同时支持任意拖入 `.SC2Replay` 文件。
+   - 纯本地自研 MPQ + 暴雪 `VersionedDecoder` 解析器，通吃所有星际2版本（实测支持最新 **Patch 5.0.15** 及中文客户端）。
+   - 自动对照 2026 神族运营基准给出评分 (`S/A/B/C/D`)、2/3/4 矿实际落地偏差、4/5/6 分钟农民曲线、卡人口总时长、断农空窗、平均余矿、掉农波次、对手战术还原，并支持一键调用已配置的大模型生成 **AI 宗师深度复盘报告**。
+7. **内置 SC2 对局模拟器（macOS / Windows 均可直接调试）**
    - 无需启动星际2即可在 Mac 上模拟 PvT/PvZ/PvP 全流程时间轴、1x/2x/4x 变速调试语音播报、上传截图或生成模拟游戏帧测试 AI 识图。
 
 ---
