@@ -1,5 +1,12 @@
 # SC2 Protoss Coach — 星际争霸2神族实时战术悬浮教练
 
+> 🌐 **在线神族战术与 2026 运营百科主站**：[https://sc2.macmeng.com](https://sc2.macmeng.com)  
+> 📦 **Windows 安装包下载**：前往本仓库 [Actions](https://github.com/mactive/sc2-coach/actions) 页面下载最新构建的 `sc2-protoss-coach-windows`（含 `.exe` / `.msi`）
+
+![SC2 神族实时战术悬浮教练 HUD](docs/promo/promo-1-hud-overlay.jpg)
+![AI 识图实时指挥 + .SC2Replay 录像一键复盘](docs/promo/promo-2-ai-vision-replay.jpg)
+![一站式星际2神族宗师工具箱](docs/promo/promo-3-ecosystem-portal.jpg)
+
 基于 **Tauri v2 (Rust) + React + TypeScript** 开发的极轻量级星际争霸2桌面实时教练程序，专为解决实战中**忘记补农民、忘记侦查、漏点关键科技升级、分不清对手战术与进攻时间点**而设计。
 
 ## 核心特性
