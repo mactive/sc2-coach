@@ -34,9 +34,13 @@ export const DEFAULT_SETTINGS: CoachSettings = {
   },
   overlay: {
     opacity: 0.88,
+    scale: 1.0,
+    width: 400,
+    height: 700,
     clickThrough: false,
     compactMode: false,
     showMacroBar: true,
+    showCheckpoints: true,
     showThreats: true,
     showVisionCard: true,
     autoSwitchBuildOnMatchStart: true,

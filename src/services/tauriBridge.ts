@@ -35,6 +35,28 @@ export async function startOverlayDrag(): Promise<void> {
   await getCurrentWindow().startDragging();
 }
 
+export type OverlayResizeDirection =
+  | 'East'
+  | 'North'
+  | 'NorthEast'
+  | 'NorthWest'
+  | 'South'
+  | 'SouthEast'
+  | 'SouthWest'
+  | 'West';
+
+export async function startOverlayResize(direction: OverlayResizeDirection): Promise<void> {
+  if (!isTauriEnv()) return;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  await getCurrentWindow().startResizeDragging(direction);
+}
+
+export async function setOverlaySize(width: number, height: number): Promise<void> {
+  if (!isTauriEnv()) return;
+  const { invoke } = await import('@tauri-apps/api/core');
+  await invoke('set_overlay_size', { width, height });
+}
+
 export async function captureGameScreen(maxWidth = 1280): Promise<string> {
   if (!isTauriEnv()) {
     throw new Error('当前在浏览器预览模式，请点击「上传/模拟游戏截图」进行测试；在 Tauri 桌面端可自动原生截屏。');

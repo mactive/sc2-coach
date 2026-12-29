@@ -1,7 +1,7 @@
 # SC2 Protoss Coach — 星际争霸2神族实时战术悬浮教练
 
 > 🌐 **在线神族战术与 2026 运营百科主站**：[https://sc2.macmeng.com](https://sc2.macmeng.com)  
-> 📦 **Windows 安装包下载**：前往本仓库 [Actions](https://github.com/mactive/sc2-coach/actions) 页面下载最新构建的 `sc2-protoss-coach-windows`（含 `.exe` / `.msi`）
+> 📦 **Windows & macOS 安装包下载**：前往本仓库 [Actions](https://github.com/mactive/sc2-coach/actions) 页面下载最新构建的 `sc2-protoss-coach-windows`（`.exe` / `.msi`）或 `sc2-protoss-coach-macos-universal`（支持 Apple Silicon M1–M4 与 Intel Mac 的 `.dmg`）
 
 ![SC2 神族实时战术悬浮教练 HUD](docs/promo/promo-1-hud-overlay.jpg)
 ![AI 识图实时指挥 + .SC2Replay 录像一键复盘](docs/promo/promo-2-ai-vision-replay.jpg)
@@ -11,25 +11,32 @@
 
 ## 核心特性
 
-1. **内置 15 套详细神族天梯实战战术（支持按对抗筛选、设为开局默认、自由编排与 JSON 导入导出）**
-   - **PvT（6 套）**：
+1. **内置 21 套详细神族天梯实战与万能基本功战术（支持按对抗筛选、设为开局默认、自由编排与云端同步）**
+   - **PvT（7 套）**：
+     - 【万能基本功】双 BF 满攻防猛男流（不朽冲锋白球闪电）
      - 标准单 BG 开局 → 闪烁追猎转巨像
      - 温柔棱镜三兵营压制流 → 转三矿运营
      - 野兵营追猎前压（新手高胜率必学）
      - 猛男流：双锻炉冲锋叉 + 白球 + 闪电平推
      - 破机械化：风暴战舰 + 妈妈船压制流
      - 空投 8BG 提速叉极限进攻（32农断气一波）
-   - **PvZ（5 套）**：
+   - **PvZ（6 套）**：
+     - 【万能基本功】双机场航母无限开矿防守流（炮台电池阵 → 黄金舰队）
      - 二矿堵口先知三开 → 不朽执政官冲锋叉 (CIA)
      - 经典神皇流：先知 + 攻速使徒强势压制
      - 投隐刀合白球 → 二矿冲锋叉白球一拳
      - 闪追巨像一拳（专杀刺蛇狗毒爆）
      - 7分半 150 人口三矿家长会一波
-   - **PvP（4 套）**：
+   - **PvP（6 套）**：
+     - 【万能基本功】标准两气 4BG 追猎压制（能打能转）
+     - 【万能基本功】单矿 3BG + VR 不朽棱镜（克制一切野建筑与裸双）
      - 稳健双 BG 双气 → 机械台反隐转闪烁白球
      - 版本答案：野 VR 不朽棱镜强攻一波
      - 认真一拳：三矿闪烁不朽白球 Timing
      - 标准单矿 4BG 速攻（野 1 水晶 + 野 1 兵营 · 家里堵口）
+   - **人机专项基本功打卡（2 套）**：
+     - 【人机基本功训练①】5分钟两矿 50 农 · 0 卡人口节奏打卡
+     - 【人机基本功训练②】8分钟 150 人口三矿暴兵 · 不卡钱进阶打卡
 2. **Windows 最顶层透明穿透 HUD 悬浮窗**
    - 独立悬浮窗常驻屏幕最顶层 (`alwaysOnTop`)，按 **`F8`** 一键开启/关闭鼠标穿透 (`set_ignore_cursor_events`)，实战操作完全不被遮挡。
    - 零外挂风险：不读取游戏内存、不注入 DirectX 钩子。

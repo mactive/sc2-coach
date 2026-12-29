@@ -91,6 +91,18 @@ fn toggle_overlay_visibility(app: AppHandle) -> Result<bool, String> {
 }
 
 #[tauri::command]
+fn set_overlay_size(app: AppHandle, width: f64, height: f64) -> Result<(), String> {
+    if let Some(overlay) = app.get_webview_window("overlay") {
+        let w = width.clamp(300.0, 760.0);
+        let h = height.clamp(360.0, 1100.0);
+        overlay
+            .set_size(tauri::LogicalSize::new(w, h))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn quit_app(app: AppHandle) {
     app.exit(0);
 }
@@ -118,6 +130,7 @@ pub fn run() {
             set_overlay_click_through,
             set_overlay_visible,
             toggle_overlay_visibility,
+            set_overlay_size,
             quit_app,
         ])
         .setup(|app| {

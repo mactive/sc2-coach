@@ -19,6 +19,7 @@ interface VoiceAndOverlaySettingsProps {
   cloudMessage: { type: 'ok' | 'error'; text: string } | null;
   onUpdateVoice: (patch: Partial<CoachSettings['voice']>) => void;
   onUpdateOverlay: (patch: Partial<CoachSettings['overlay']>) => void;
+  onApplyOverlaySize: (width: number, height: number) => void;
   onUpdateCloudSync: (patch: Partial<CoachSettings['cloudSync']>) => void;
   onPullCloud: (mode: 'merge' | 'overwrite') => void;
   onPushCloud: () => void;
@@ -33,6 +34,7 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
   cloudMessage,
   onUpdateVoice,
   onUpdateOverlay,
+  onApplyOverlaySize,
   onUpdateCloudSync,
   onPullCloud,
   onPushCloud,
@@ -296,19 +298,53 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="text-slate-400 block mb-1">
-              悬浮窗背景不透明度: {Math.round(settings.overlay.opacity * 100)}%
-            </label>
-            <input
-              type="range"
-              min={0.45}
-              max={0.98}
-              step={0.02}
-              value={settings.overlay.opacity}
-              onChange={(e) => onUpdateOverlay({ opacity: Number(e.target.value) })}
-              className="w-full accent-amber-400"
-            />
+          <div className="space-y-3">
+            <div>
+              <label className="text-slate-400 block mb-1">
+                悬浮窗背景不透明度: {Math.round(settings.overlay.opacity * 100)}%
+              </label>
+              <input
+                type="range"
+                min={0.45}
+                max={0.98}
+                step={0.02}
+                value={settings.overlay.opacity}
+                onChange={(e) => onUpdateOverlay({ opacity: Number(e.target.value) })}
+                className="w-full accent-amber-400"
+              />
+            </div>
+
+            <div>
+              <label className="text-slate-400 block mb-1">
+                悬浮窗界面与文字缩放: {Math.round((settings.overlay.scale || 1) * 100)}%（解锁时也可直接拖悬浮窗右下角自由调整大小）
+              </label>
+              <input
+                type="range"
+                min={0.85}
+                max={1.3}
+                step={0.05}
+                value={settings.overlay.scale || 1}
+                onChange={(e) => onUpdateOverlay({ scale: Number(e.target.value) })}
+                className="w-full accent-cyan-400"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-slate-400">窗口尺寸预设：</span>
+              {[
+                { label: 'S 紧凑 (340×600)', w: 340, h: 600 },
+                { label: 'M 标准 (410×700)', w: 410, h: 700 },
+                { label: 'L 宽屏 (500×800)', w: 500, h: 800 },
+              ].map((p) => (
+                <button
+                  key={p.label}
+                  onClick={() => onApplyOverlaySize(p.w, p.h)}
+                  className="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[11px]"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="flex flex-wrap gap-3 items-center">
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -321,6 +357,15 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
                 className="accent-cyan-400"
               />
               开局自动按对手种族切换 PvT/PvZ/PvP 战术
+            </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.overlay.showCheckpoints !== false}
+                onChange={(e) => onUpdateOverlay({ showCheckpoints: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              显示录像风格「关键建筑 & 技能检查点」
             </label>
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
               <input

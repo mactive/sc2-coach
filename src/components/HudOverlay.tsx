@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   AlertTriangle,
   Brain,
+  Building2,
   CheckCircle2,
   Clock,
   Eye,
   EyeOff,
+  History,
   Lock,
   Radio,
   ShieldAlert,
@@ -23,7 +25,7 @@ import {
   StepCategory,
   VisionAnalysisResult,
 } from '../types/coach';
-import { startOverlayDrag } from '../services/tauriBridge';
+import { startOverlayDrag, startOverlayResize } from '../services/tauriBridge';
 import { formatGameTime } from '../utils/time';
 
 interface HudOverlayProps {
@@ -42,6 +44,50 @@ interface HudOverlayProps {
   onQuitApp?: () => void;
   onTriggerVision?: () => void;
   isStandaloneWindow?: boolean;
+}
+
+interface BuildingCheckpoint {
+  id: string;
+  label: string;
+  targetSec: number;
+}
+
+const BUILDING_MATCHERS: { key: string; label: string; regex: RegExp }[] = [
+  { key: 'nat', label: '二矿', regex: /二矿|2矿|自然矿/ },
+  { key: 'by', label: 'BY', regex: /BY|控制芯核/ },
+  { key: 'vc', label: 'VC', regex: /VC|暮光议会/ },
+  { key: 'vr', label: 'VR', regex: /VR|机械台/ },
+  { key: 'vs', label: 'VS', regex: /VS|星门|飞机场/ },
+  { key: 'bf', label: '锻炉BF', regex: /BF|锻炉/ },
+  { key: 'third', label: '三矿', regex: /三矿|3矿/ },
+  { key: 'vt', label: '圣堂VT', regex: /VT|圣堂档案馆/ },
+  { key: 'vb', label: '支援站VB', regex: /VB|机械支援站/ },
+  { key: 'vf', label: '航标VF', regex: /VF|舰队航标/ },
+  { key: 'dt', label: '隐刀塔', regex: /隐刀塔|黑暗圣殿/ },
+  { key: 'fourth', label: '四矿', regex: /四矿|4矿/ },
+];
+
+function extractBuildingCheckpoints(build: BuildOrder | undefined): BuildingCheckpoint[] {
+  if (!build) return [];
+  const sorted = [...build.steps].sort((a, b) => a.timeSec - b.timeSec);
+  const found: BuildingCheckpoint[] = [];
+  const seen = new Set<string>();
+
+  for (const step of sorted) {
+    const text = `${step.title} ${step.detail}`;
+    for (const matcher of BUILDING_MATCHERS) {
+      if (seen.has(matcher.key)) continue;
+      if (matcher.regex.test(text)) {
+        seen.add(matcher.key);
+        found.push({
+          id: `bldg-${build.id}-${matcher.key}`,
+          label: matcher.label,
+          targetSec: step.timeSec,
+        });
+      }
+    }
+  }
+  return found.sort((a, b) => a.targetSec - b.targetSec);
 }
 
 const CATEGORY_META: Record<
@@ -98,14 +144,21 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   isStandaloneWindow = false,
 }) => {
   const nowSec = gameState.displayTime;
-  const sortedSteps = build
-    ? [...build.steps].sort((a, b) => a.timeSec - b.timeSec)
-    : [];
+  const sortedSteps = useMemo(
+    () => (build ? [...build.steps].sort((a, b) => a.timeSec - b.timeSec) : []),
+    [build]
+  );
 
-  // Current step: first step whose timeSec >= nowSec - 8 (stay visible briefly while executing)
+  const buildingCheckpoints = useMemo(() => extractBuildingCheckpoints(build), [build]);
+
+  // Current step: first step whose timeSec >= nowSec - 8
   const currentIdx = sortedSteps.findIndex((s) => s.timeSec >= nowSec - 8);
   const effectiveIdx = currentIdx === -1 ? Math.max(0, sortedSteps.length - 1) : currentIdx;
   const activeStep = sortedSteps[effectiveIdx];
+  const prevStep = effectiveIdx > 0 ? sortedSteps[effectiveIdx - 1] : null;
+  const showPrevRecall =
+    prevStep !== null && nowSec > prevStep.timeSec + 8 && nowSec <= prevStep.timeSec + 48;
+
   const upcomingSteps = sortedSteps.slice(
     effectiveIdx + 1,
     effectiveIdx + (settings.overlay.compactMode ? 3 : 4)
@@ -116,11 +169,14 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
     (t) => nowSec >= t.timeSec - 22 && nowSec <= t.timeSec + 24
   );
 
-  // Overdue upgrades that haven't been checked off
   const overdueUpgrades =
     build?.keyUpgrades.filter(
-      (u) => !completedUpgrades[u.id] && nowSec >= u.targetSec + 8
+      (u) => !completedUpgrades[u.id] && nowSec >= u.targetSec + 10
     ) ?? [];
+
+  const overdueBuildings = buildingCheckpoints.filter(
+    (b) => !completedUpgrades[b.id] && nowSec >= b.targetSec + 12
+  );
 
   const sourceLabel =
     gameState.source === 'sc2-live'
@@ -141,18 +197,20 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       : 'bg-slate-500';
 
   const countdownSec = activeStep ? Math.ceil(activeStep.timeSec - nowSec) : 0;
+  const scale = Math.min(1.3, Math.max(0.85, settings.overlay.scale || 1));
 
   return (
     <div
       style={{
         backgroundColor: `rgba(8, 13, 25, ${settings.overlay.opacity})`,
+        zoom: scale,
       }}
-      className={`w-full rounded-xl border ${
+      className={`relative w-full rounded-xl border ${
         isLocked
           ? 'border-cyan-500/40'
-          : 'border-amber-400/60 shadow-[0_0_24px_rgba(234,179,8,0.18)]'
+          : 'border-amber-400/65 shadow-[0_0_24px_rgba(234,179,8,0.18)]'
       } backdrop-blur-md text-slate-100 overflow-hidden flex flex-col ${
-        isStandaloneWindow ? 'min-h-screen' : 'shadow-2xl'
+        isStandaloneWindow ? 'h-full' : 'shadow-2xl'
       }`}
     >
       {/* Top Drag Header */}
@@ -162,7 +220,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             void startOverlayDrag();
           }
         }}
-        className={`px-3 py-2 bg-gradient-to-r from-slate-900/95 via-slate-900/90 to-sky-950/90 border-b border-slate-700/70 flex items-center justify-between gap-2 ${
+        className={`px-3 py-2 bg-gradient-to-r from-slate-900/95 via-slate-900/90 to-sky-950/90 border-b border-slate-700/70 flex items-center justify-between gap-2 shrink-0 ${
           isStandaloneWindow && !isLocked ? 'cursor-move' : ''
         }`}
       >
@@ -185,7 +243,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             <button
               onMouseDown={(e) => e.stopPropagation()}
               onClick={onToggleLock}
-              title={isLocked ? '已开启鼠标穿透 (按 F8 解锁拖动)' : '点击锁定鼠标穿透 (F8)'}
+              title={isLocked ? '已开启鼠标穿透 (按 F8 解锁拖动/缩放)' : '点击锁定鼠标穿透 (F8)'}
               className={`p-1 rounded border text-xs transition ${
                 isLocked
                   ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300'
@@ -219,12 +277,12 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       </div>
 
       {/* Build title + Hotkey hint */}
-      <div className="px-3 py-1.5 bg-slate-950/50 border-b border-slate-800/70 flex items-center justify-between text-[11px]">
+      <div className="px-3 py-1.5 bg-slate-950/55 border-b border-slate-800/70 flex items-center justify-between text-[11px] shrink-0">
         <span className="text-amber-200/90 font-medium truncate pr-2">
           {build?.name ?? '未选择战术'}
         </span>
         <span className="text-slate-400 font-mono shrink-0">
-          F8穿透 · F9识图
+          {isLocked ? 'F8解锁 · F9识图' : '右下角拖缩放 · F8穿透'}
         </span>
       </div>
 
@@ -265,6 +323,112 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           </div>
         )}
 
+        {/* Replay-Style Key Buildings & Upgrades Checkpoint Matrix (Never Lose Track After Fighting!) */}
+        {settings.overlay.showCheckpoints &&
+          (buildingCheckpoints.length > 0 || (build?.keyUpgrades.length ?? 0) > 0) && (
+            <div className="p-2 rounded-lg bg-slate-950/80 border border-slate-800/90 space-y-1.5">
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="font-bold text-cyan-300 flex items-center gap-1">
+                  <Building2 className="w-3 h-3" />
+                  关键建筑 & 技能检查点（漏了立刻标红）
+                </span>
+                {overdueBuildings.length + overdueUpgrades.length > 0 && (
+                  <span className="text-rose-400 font-bold animate-pulse">
+                    {overdueBuildings.length + overdueUpgrades.length} 项已过时间点!
+                  </span>
+                )}
+              </div>
+
+              {/* Row 1: Key Buildings */}
+              {buildingCheckpoints.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {buildingCheckpoints.map((b) => {
+                    const done = !!completedUpgrades[b.id];
+                    const dueNow = !done && nowSec >= b.targetSec - 10 && nowSec <= b.targetSec + 12;
+                    const overdue = !done && nowSec > b.targetSec + 12;
+                    const lateSec = Math.floor(nowSec - b.targetSec);
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => onToggleUpgrade?.(b.id)}
+                        title={`点击标记「${b.label}」已完成（目标 ${formatGameTime(b.targetSec)}）`}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] border transition ${
+                          done
+                            ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 line-through opacity-70'
+                            : overdue
+                            ? 'bg-rose-500/25 border-rose-400/80 text-rose-200 font-bold'
+                            : dueNow
+                            ? 'bg-amber-500/25 border-amber-400 text-amber-200 font-bold animate-pulse'
+                            : 'bg-slate-900/90 border-slate-700/80 text-slate-300 hover:border-cyan-400'
+                        }`}
+                      >
+                        <span className="font-semibold">{b.label}</span>
+                        <span className="font-mono opacity-85">
+                          {done
+                            ? '✓'
+                            : overdue
+                            ? `+${lateSec}s`
+                            : formatGameTime(b.targetSec)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Row 2: Key Upgrades / Tech Skills */}
+              {build && build.keyUpgrades.length > 0 && (
+                <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-800/70">
+                  {build.keyUpgrades.map((u) => {
+                    const done = !!completedUpgrades[u.id];
+                    const dueNow = !done && nowSec >= u.targetSec - 10 && nowSec <= u.targetSec + 10;
+                    const overdue = !done && nowSec > u.targetSec + 10;
+                    const lateSec = Math.floor(nowSec - u.targetSec);
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => onToggleUpgrade?.(u.id)}
+                        title={`点击标记「${u.name}」已研究（目标 ${formatGameTime(u.targetSec)}）`}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] border transition ${
+                          done
+                            ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 line-through opacity-70'
+                            : overdue
+                            ? 'bg-rose-500/25 border-rose-400 text-rose-200 font-bold animate-pulse'
+                            : dueNow
+                            ? 'bg-purple-500/30 border-purple-400 text-purple-200 font-bold'
+                            : 'bg-slate-900/80 border-slate-700 text-purple-200/80 hover:border-purple-400'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-2.5 h-2.5 shrink-0" />
+                        <span>{u.name}</span>
+                        <span className="font-mono opacity-80">
+                          {done
+                            ? '✓'
+                            : overdue
+                            ? `晚${lateSec}s`
+                            : formatGameTime(u.targetSec)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+        {/* Just-Passed Step Recall Strip (So You Never Lose Place After Microing!) */}
+        {showPrevRecall && prevStep && (
+          <div className="px-2.5 py-1.5 rounded-md bg-slate-900/90 border border-amber-500/35 flex items-center gap-1.5 text-[11px] text-amber-200/85">
+            <History className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span className="font-mono text-amber-300 shrink-0">
+              上一步 {formatGameTime(prevStep.timeSec)}
+            </span>
+            <span className="truncate">{prevStep.title}</span>
+          </div>
+        )}
+
         {/* Active Step Hero Card */}
         {activeStep ? (
           <div
@@ -275,7 +439,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             }`}
           >
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">
                   {formatGameTime(activeStep.timeSec)}
                 </span>
@@ -292,7 +456,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 </span>
               </div>
               <span
-                className={`font-mono text-xs font-bold ${
+                className={`font-mono text-xs font-bold shrink-0 ${
                   countdownSec <= 0
                     ? 'text-emerald-300'
                     : countdownSec <= 5
@@ -345,48 +509,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 </div>
               );
             })}
-          </div>
-        )}
-
-        {/* Key Upgrades Checklist */}
-        {build && build.keyUpgrades.length > 0 && (
-          <div className="pt-1 border-t border-slate-800/80">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
-                关键科技/升级防遗忘
-              </span>
-              {overdueUpgrades.length > 0 && (
-                <span className="text-[10px] text-rose-400 font-bold animate-pulse">
-                  {overdueUpgrades.length} 项到点未确认!
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {build.keyUpgrades.map((u) => {
-                const done = !!completedUpgrades[u.id];
-                const overdue = !done && nowSec >= u.targetSec + 8;
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => onToggleUpgrade?.(u.id)}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] border transition ${
-                      done
-                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 line-through opacity-75'
-                        : overdue
-                        ? 'bg-rose-500/25 border-rose-400 text-rose-200 font-bold animate-pulse'
-                        : 'bg-slate-900/80 border-slate-700 text-slate-300 hover:border-cyan-400'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-3 h-3 shrink-0" />
-                    <span>{u.name}</span>
-                    <span className="font-mono text-[10px] opacity-75">
-                      {formatGameTime(u.targetSec)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
         )}
 
@@ -457,12 +579,64 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
 
             {!latestVision && !visionLoading && !visionError && (
               <div className="text-[11px] text-slate-400">
-                侦查到敌方建筑或想检查卡钱/卡人口时，按 <kbd className="px-1 bg-slate-800 rounded text-cyan-300">F9</kbd> 让大模型看图分析并语音播报。
+                侦查到敌方建筑或想检查卡钱/卡人口时，按{' '}
+                <kbd className="px-1 bg-slate-800 rounded text-cyan-300">F9</kbd>{' '}
+                让大模型看图分析并语音播报。
               </div>
             )}
           </div>
         )}
       </div>
+
+      {/* Native Window Resize Handles (visible & draggable when unlocked in Tauri standalone overlay) */}
+      {isStandaloneWindow && !isLocked && (
+        <>
+          <div
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              void startOverlayResize('East');
+            }}
+            className="absolute top-2 right-0 bottom-4 w-1.5 cursor-ew-resize hover:bg-amber-400/40 transition"
+            title="拖动调整宽度"
+          />
+          <div
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              void startOverlayResize('South');
+            }}
+            className="absolute left-2 right-4 bottom-0 h-1.5 cursor-ns-resize hover:bg-amber-400/40 transition"
+            title="拖动调整高度"
+          />
+          <div
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              void startOverlayResize('West');
+            }}
+            className="absolute top-2 left-0 bottom-4 w-1.5 cursor-ew-resize hover:bg-amber-400/40 transition"
+            title="拖动调整宽度"
+          />
+          <div
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              void startOverlayResize('SouthEast');
+            }}
+            title="按住拖动自由调整悬浮窗大小"
+            className="absolute right-0 bottom-0 w-5 h-5 cursor-nwse-resize flex items-end justify-end p-1 group"
+          >
+            <svg
+              viewBox="0 0 12 12"
+              className="w-3.5 h-3.5 text-amber-400/80 group-hover:text-amber-300"
+            >
+              <path
+                d="M11 3L3 11M11 7L7 11"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </div>
+        </>
+      )}
     </div>
   );
 };

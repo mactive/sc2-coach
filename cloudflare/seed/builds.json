@@ -3135,5 +3135,696 @@
         "ttsReminder": "一攻一防好了，立刻接二攻二防"
       }
     ]
+  },
+  {
+    "id": "pvt-universal-bf-chargelot-macro",
+    "name": "【万能基本功 PvT】双BF满攻防猛男流（不朽冲锋白球闪电）",
+    "matchup": "PvT",
+    "difficulty": "入门",
+    "summary": "对付人族最稳、容错最高的万能基本功流程！不需要高难度闪烁追猎微操，靠二三矿护盾电池 + 双锻炉持续碾压攻防（1/1→2/2→3/3）+ 冲锋叉/不朽/白球/闪电，无论人族打生化还是机械化都能稳扎稳打正面平推！",
+    "coreGoal": "不断农民、双BF攻防不断档，6:30 成型 +1/+1 冲锋叉+不朽+白球，8:30 满攻防配闪电正面 A 穿人族",
+    "steps": [
+      {
+        "id": "pvt-ubf-1",
+        "timeSec": 17,
+        "supply": 14,
+        "title": "14 水晶 → 16 BG 农民侦查 → 17 气矿",
+        "detail": "标准起步，农民重点看人族家里有没有正常兵营（防野兵营拍地堡/野死神）。",
+        "category": "scout",
+        "tts": "14水晶16BG并派农民探路，17人口下第一座气矿",
+        "advanceWarnSec": 4
+      },
+      {
+        "id": "pvt-ubf-2",
+        "timeSec": 82,
+        "supply": 19,
+        "title": "拍二矿基地 (Nexus) → 20 BY + 21 二气 → 22 水晶",
+        "detail": "稳健双开经济底子，把二矿第一时间编入基地编队一起按 E 补农民。",
+        "category": "build",
+        "tts": "19人口拍二矿，20人口下BY，22人口补第二个水晶",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-ubf-3",
+        "timeSec": 132,
+        "supply": 23,
+        "title": "BY完成：出追猎防死神 + 点折跃门 + 下机械台 (VR)",
+        "detail": "基本功流优先下 VR！先出一个 OB 反隐防地雷/女妖，随后不停造不朽者顶正面，安全感拉满！",
+        "category": "upgrade",
+        "tts": "BY好了出追猎防死神，立刻点折跃门并下机械台VR",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-ubf-4",
+        "timeSec": 170,
+        "supply": 31,
+        "title": "下暮光议会 (VC) + 补第 2、3 座 BG + 二矿拍 1 个护盾电池",
+        "detail": "3 分钟前二矿电池就位，轻松防住人族火车、死神与早期小股压制。",
+        "category": "build",
+        "tts": "下暮光议会VC，补到3座BG并在二矿拍护盾电池",
+        "advanceWarnSec": 5
+      },
+      {
+        "id": "pvt-ubf-5",
+        "timeSec": 198,
+        "supply": 37,
+        "title": "VR出第 1 个 OB 留主副矿反隐 + 立刻开始产不朽者！",
+        "detail": "OB 留在家里看住矿区防寡妇雷和隐形女妖！VC 一好立刻点狂热者冲锋！",
+        "category": "scout",
+        "tts": "VR先出一个OB留家里反隐，随后不停造不朽者",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-ubf-6",
+        "timeSec": 215,
+        "supply": 41,
+        "title": "VC完成：立刻点狂热者冲锋 (Charge) + 下双锻炉 (2x BF)！",
+        "detail": "万能猛男流核心：3:35–4:00 早拍双 BF，确保全程攻防压制人族！",
+        "category": "upgrade",
+        "tts": "VC好了立刻点冲锋，并拍下双锻炉准备齐升攻防",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-ubf-7",
+        "timeSec": 245,
+        "supply": 48,
+        "title": "拍三矿基地 (Nexus) + 双 BF 齐点 +1攻 +1防 + 主矿补电池",
+        "detail": "给双 BF 和冲锋拍星空加速！此时手握不朽+冲锋叉+电池，完全不怕人族两船兵。",
+        "category": "build",
+        "tts": "4分钟拍下三矿，双锻炉第一时间齐点一攻一防",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvt-ubf-8",
+        "timeSec": 285,
+        "supply": 60,
+        "title": "下圣堂档案馆 (VT) + 暴补至 8 座 BG + 补齐 6 座气矿",
+        "detail": "VT 好了第一时间点灵能风暴，同时先把 2~4 个圣堂合白球顶前排！",
+        "category": "build",
+        "tts": "下圣堂档案馆VT，把BG补到8座准备迎战5分钟两船兵",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvt-ubf-9",
+        "timeSec": 335,
+        "supply": 80,
+        "title": "VT完成：点灵能风暴 (Storm) + 拍四矿准备 + 矿区补炮台防空投",
+        "detail": "每片矿留 1 个电池 + 1 个光子炮台防人族偷空投，正面冲锋叉+不朽+白球+闪电无脑平推！",
+        "category": "upgrade",
+        "tts": "点灵能风暴升级，矿区补炮台电池防空投",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvt-ubf-10",
+        "timeSec": 400,
+        "supply": 120,
+        "title": "⚔️ +1/+1 完成瞬间续点 +2/+2！拍四矿 + 补到 12 BG 全军压制",
+        "detail": "高阶圣堂新刷出来直接吃基地「能量充能」瞬间有蓝放闪电！记住攻防绝不断档，直接接 +2/+2 → +3/+3！",
+        "category": "timing",
+        "tts": "一攻一防好了立刻续点二攻二防，拍四矿补到12座BG，全军推进",
+        "advanceWarnSec": 6,
+        "critical": true
+      }
+    ],
+    "macroLoops": [
+      {
+        "id": "pvt-ubf-loop-probe",
+        "name": "基本功核心：不断农至72农",
+        "startSec": 35,
+        "endSec": 420,
+        "intervalSec": 22,
+        "tts": "基本功循环：不断补农民，目标72农",
+        "badgeText": "不断补农民 → 72",
+        "enabled": true
+      },
+      {
+        "id": "pvt-ubf-loop-upgrade",
+        "name": "检查双BF攻防与8BG刷兵",
+        "startSec": 250,
+        "endSec": 560,
+        "intervalSec": 35,
+        "tts": "检查双锻炉攻防进度，BG刷满冲锋叉别卡钱",
+        "badgeText": "查双BF攻防 + 刷叉子",
+        "enabled": true
+      }
+    ],
+    "enemyThreats": [
+      {
+        "id": "pvt-ubf-t1",
+        "timeSec": 230,
+        "title": "寡妇雷空投 / 隐形女妖",
+        "scoutClue": "3:50 人族星港出船",
+        "response": "家里 OB + 主副矿电池就位，拉农民躲雷、追猎点船",
+        "tts": "3分50秒注意防寡妇雷空投和女妖，OB和电池就位",
+        "severity": "danger"
+      },
+      {
+        "id": "pvt-ubf-t2",
+        "timeSec": 300,
+        "title": "5:00 两船兵兴奋剂压制",
+        "scoutClue": "人族生化部队带两船医疗船出门",
+        "response": "冲锋叉+不朽+白球正面包夹，切忌在窄口一字长蛇送叉子",
+        "tts": "5分钟人族两船兵高发期，冲锋叉配不朽白球包夹吃掉",
+        "severity": "danger"
+      },
+      {
+        "id": "pvt-ubf-t3",
+        "timeSec": 480,
+        "title": "后期鬼兵 EMP 削盾削蓝",
+        "scoutClue": "看到幽灵学院或隐身鬼兵",
+        "response": "把高阶圣堂分开放进折跃棱镜保命，冲锋叉多线包夹鬼兵",
+        "tts": "8分钟警惕人族鬼兵EMP，闪电分开放或装进棱镜",
+        "severity": "warning"
+      }
+    ],
+    "keyUpgrades": [
+      {
+        "id": "pvt-ubf-u1",
+        "name": "折跃门 (WG)",
+        "targetSec": 135,
+        "ttsReminder": "折跃门点了吗"
+      },
+      {
+        "id": "pvt-ubf-u2",
+        "name": "第 1 个家里 OB",
+        "targetSec": 205,
+        "ttsReminder": "OB造了吗防地雷女妖"
+      },
+      {
+        "id": "pvt-ubf-u3",
+        "name": "狂热者冲锋 (Charge)",
+        "targetSec": 220,
+        "ttsReminder": "VC冲锋点了吗"
+      },
+      {
+        "id": "pvt-ubf-u4",
+        "name": "双BF +1攻/+1防",
+        "targetSec": 250,
+        "ttsReminder": "双锻炉一攻一防点了吗"
+      },
+      {
+        "id": "pvt-ubf-u5",
+        "name": "灵能风暴 (Storm)",
+        "targetSec": 340,
+        "ttsReminder": "VT闪电研究点了吗"
+      },
+      {
+        "id": "pvt-ubf-u6",
+        "name": "双BF +2攻/+2防",
+        "targetSec": 405,
+        "ttsReminder": "一攻一防好了立刻接二攻二防"
+      }
+    ]
+  },
+  {
+    "id": "pvz-universal-2vs-skytoss-turtle",
+    "name": "【万能基本功 PvZ】双机场航母无限开矿防守流（黄金舰队）",
+    "matchup": "PvZ",
+    "difficulty": "入门",
+    "summary": "天梯大师以下胜率最高、最稳健的 PvZ 万能运营体系！二矿严密堵口防狗，先知/虚空守住前期并安全拍三矿，随即「双星门 (2x VS) + 舰队航标 + 每矿炮台电池防线」无限滚动开 4/5 矿，成型 2026 免疫拉拽妈妈船 + 航母 + 风暴 + 闪电无解平推！",
+    "coreGoal": "二三四矿炮台电池固若金汤，双VS不断产航母 + 空军攻防 + 妈妈船 + 闪电，200人口黄金舰队 F2A 平推虫族",
+    "steps": [
+      {
+        "id": "pvz-sky-1",
+        "timeSec": 17,
+        "supply": 14,
+        "title": "二矿斜坡口下 1 号水晶 → 16 BG 堵口并农民侦查血池",
+        "detail": "黄金舰队流前 4 分钟的生命线就是二矿建筑学堵口！留 1 格门缝防狗。",
+        "category": "scout",
+        "tts": "14人口二矿口水晶，16BG堵口并派农民侦查血池时间",
+        "advanceWarnSec": 4,
+        "critical": true
+      },
+      {
+        "id": "pvz-sky-2",
+        "timeSec": 84,
+        "supply": 20,
+        "title": "拍二矿基地 (Nexus) + 下 BY 封死二矿口 + 补二气与 22 水晶",
+        "detail": "确认非 12D 早池后安心拍二矿，双基地不停补农民！",
+        "category": "build",
+        "tts": "20人口拍二矿下BY完成堵口，补二气和第二个水晶",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvz-sky-3",
+        "timeSec": 132,
+        "supply": 23,
+        "title": "BY完成：出使徒按 H 站门缝 + 点折跃门 + 下第 1 座星门 (VS)",
+        "detail": "使徒死守二矿 1 格门缝绝不乱跑！VS 造好先出先知或虚空防守兼侦查。",
+        "category": "build",
+        "tts": "BY好了出使徒站门，点折跃门并下第一座飞机场VS",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvz-sky-4",
+        "timeSec": 185,
+        "supply": 32,
+        "title": "VS完成：出 1~2 架先知（给能量充能！）守家清菌毯 + 补锻炉 (BF)",
+        "detail": "下 BF 是为了解锁「光子炮台」！先知配合二矿护盾电池可以轻松吃掉前期小狗与蟑螂。",
+        "category": "build",
+        "tts": "VS好了出先知防守侦查，拍下锻炉BF准备修炮台电池防线",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvz-sky-5",
+        "timeSec": 225,
+        "supply": 42,
+        "title": "拍三矿基地 (Nexus) + 下舰队航标 (VF) + 补第 2 座星门 (2x VS)！",
+        "detail": "核心转折！三矿口立刻拍 2 个护盾电池 + 2 个光子炮台，同时下舰队航标准备双机场暴航母！",
+        "category": "build",
+        "tts": "3分45秒开三矿并拍电池炮台，下舰队航标和第二座飞机场准备双VS暴航母",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvz-sky-6",
+        "timeSec": 270,
+        "supply": 54,
+        "title": "下第 2 座 BY（双 BY 齐升空军 +1攻/+1防！）+ 补齐 6 座气矿！",
+        "detail": "航母小飞机极度吃空军攻击等级！双 BY 持续升级空军攻防绝不断档！",
+        "category": "upgrade",
+        "tts": "补第二座BY齐升空军一攻一防，三矿气矿全部拉满采气",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvz-sky-7",
+        "timeSec": 295,
+        "supply": 62,
+        "title": "✈️ 舰队航标完成：双 VS 全程加速不停产航母 (Carrier)！",
+        "detail": "所有星空加速砸给双 VS 产航母和空军攻防！二三矿口各补满 3~4 炮台 + 2 电池彻底锁死虫族地面偷袭。",
+        "category": "timing",
+        "tts": "舰队航标好了！双飞机场全程加速暴航母，三矿补齐炮台和电池防线",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvz-sky-8",
+        "timeSec": 365,
+        "supply": 92,
+        "title": "无限开矿：拍下四矿基地 + 下圣堂档案馆 (VT) 准备出闪电/白球！",
+        "detail": "虫族看到你航母一定会暴「腐化者 + 飞蛇」！下 VT 升灵能风暴 + 合白球是黄金舰队保护神！",
+        "category": "build",
+        "tts": "6分钟拍下四矿，下圣堂档案馆VT准备出闪电和白球反制腐化飞蛇",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvz-sky-9",
+        "timeSec": 425,
+        "supply": 125,
+        "title": "补第 3 座星门 (3x VS) + 主基地造妈妈船 (2026 免疫飞蛇拉拽！) + 升空军 +2/+2",
+        "detail": "四矿同步拍炮台电池阵，三 VS 同时出航母 + 少量风暴/虚空！记住：高阶圣堂研究闪电并与航母同行。",
+        "category": "upgrade",
+        "tts": "补第三座飞机场，主基地点出免疫飞蛇拉拽的妈妈船，续升空军二攻二防",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvz-sky-10",
+        "timeSec": 510,
+        "supply": 175,
+        "title": "⚔️ 拍五矿同时 200 人口黄金舰队成型（航母+妈妈船+闪电+白球）正面平推！",
+        "detail": "交战口诀：虫族腐化敢冲过来就往航母头顶撒两把灵能风暴 + 圣堂反馈飞蛇，妈妈船开时间扭曲，全舰队 A 过去无解！",
+        "category": "timing",
+        "tts": "黄金舰队满人口成型！带好高阶圣堂防腐化飞蛇，全军推进终结比赛",
+        "advanceWarnSec": 6,
+        "critical": true
+      }
+    ],
+    "macroLoops": [
+      {
+        "id": "pvz-sky-loop-probe",
+        "name": "补农至78农 + 拉满所有气矿",
+        "startSec": 35,
+        "endSec": 450,
+        "intervalSec": 24,
+        "tts": "持续补农民并采满四矿所有气矿",
+        "badgeText": "补农 + 拉满气矿",
+        "enabled": true
+      },
+      {
+        "id": "pvz-sky-loop-carrier",
+        "name": "双/三VS 航母不断产 + 双拍水晶",
+        "startSec": 295,
+        "endSec": 600,
+        "intervalSec": 28,
+        "tts": "检查飞机场航母队列不断，航母占6人口提前拍水晶",
+        "badgeText": "VS产航母 + 补水晶！",
+        "enabled": true
+      }
+    ],
+    "enemyThreats": [
+      {
+        "id": "pvz-sky-t1",
+        "timeSec": 285,
+        "title": "5:00 虫族发现航母直接蟑螂/女王强冲三矿",
+        "scoutClue": "先知看到大量蟑螂走出菌毯",
+        "response": "三矿口早立 3 电池 + 2 炮台 + 出 1~2 虚空/先知开炮轻松守住！切忌零防御裸憋航母",
+        "tts": "注意4分45秒防虫族蟑螂一波冲三矿，三矿口电池炮台和先知虚空就位",
+        "severity": "danger"
+      },
+      {
+        "id": "pvz-sky-t2",
+        "timeSec": 450,
+        "title": "虫族成群腐化者 + 飞蛇偷袭航母",
+        "scoutClue": "先知看到螺旋塔和三本蜂巢",
+        "response": "绝对不能纯航母单走！必须配 4~6 高阶圣堂（闪电洗腐化、反馈飞蛇）+ 白球护航",
+        "tts": "高危预警！7分半防虫族大量腐化和飞蛇，高阶圣堂闪电和白球必须跟队",
+        "severity": "danger"
+      }
+    ],
+    "keyUpgrades": [
+      {
+        "id": "pvz-sky-u1",
+        "name": "舰队航标 (VF · 3:45)",
+        "targetSec": 230,
+        "ttsReminder": "三矿拍下后记得下舰队航标"
+      },
+      {
+        "id": "pvz-sky-u2",
+        "name": "双BY 空军 +1攻/+1防",
+        "targetSec": 275,
+        "ttsReminder": "双BY空军一攻一防点了吗"
+      },
+      {
+        "id": "pvz-sky-u3",
+        "name": "灵能风暴 (反腐化核心)",
+        "targetSec": 390,
+        "ttsReminder": "VT好了立刻点闪电防腐化"
+      },
+      {
+        "id": "pvz-sky-u4",
+        "name": "妈妈船 (免疫拉拽)",
+        "targetSec": 430,
+        "ttsReminder": "记得在主基地点出妈妈船"
+      },
+      {
+        "id": "pvz-sky-u5",
+        "name": "空军 +2攻/+2防",
+        "targetSec": 440,
+        "ttsReminder": "空军一攻快好了接二攻二防"
+      }
+    ]
+  },
+  {
+    "id": "pvp-universal-4gate-stalker",
+    "name": "【万能基本功 PvP】标准两气 4BG 追猎压制（能打能转）",
+    "matchup": "PvP",
+    "difficulty": "入门",
+    "summary": "PvP 最适合练手速与控兵基本功的万能单矿两气 4BG 追猎！不需要极限藏野建筑赌命，家里双BG双气安全起步，3:15 带着 6~8 个追猎准时前压打崩贪二矿对手；若对手死守高地坡口，直接控图拍二矿+VR转型！",
+    "coreGoal": "22 农民单矿双气满采，3:15 折跃门准时完成 4BG 追猎强压对手二矿，压完顺势拍二矿转不朽",
+    "steps": [
+      {
+        "id": "pvp-u4g-1",
+        "timeSec": 17,
+        "supply": 14,
+        "title": "主矿高地斜坡下 1 号水晶 → 15 BG → 16 气 → 17 气 → 18 二BG",
+        "detail": "标准双BG双气开局，坡口建筑学留 1 格防使徒，18 BG 下完派农民探路防光炮！",
+        "category": "build",
+        "tts": "14水晶15BG，16和17双气矿，18下第二个BG并派农民探路",
+        "advanceWarnSec": 4
+      },
+      {
+        "id": "pvp-u4g-2",
+        "timeSec": 84,
+        "supply": 20,
+        "title": "下控制芯核 (BY) + 21 补 2 号水晶 + 停在 22 农民（16矿+6气）",
+        "detail": "22 农民正好单矿双气极限饱和，每轮折跃门刚好够刷 4 个追猎者！",
+        "category": "macro",
+        "tts": "20人口下BY，21补水晶，农民停在22个单矿双气满采",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-u4g-3",
+        "timeSec": 120,
+        "supply": 23,
+        "title": "BY完成：立刻点折跃门（连续拍加速！）+ 双BG同时出 2 个追猎！",
+        "detail": "前两个追猎立刻出门清掉对手探路并控图，确保对手不知道你要补到 4BG！",
+        "category": "upgrade",
+        "tts": "BY好了立刻点折跃门并拍加速，双BG同时造两个追猎出门控图",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-u4g-4",
+        "timeSec": 142,
+        "supply": 27,
+        "title": "家里补第 3、4 座 BG + 派 1 个农民跟部队到中场拍前线水晶！",
+        "detail": "前线水晶放在对手三矿附近隐蔽处；家里双BG再产第 2 轮 2 个追猎（场上共 4 追猎）。",
+        "category": "build",
+        "tts": "家里补到4座BG，派农民跟队到前线拍进攻水晶",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-u4g-5",
+        "timeSec": 175,
+        "supply": 31,
+        "title": "前线补 2 号水晶（防卡人口+防断电）+ 4 追猎压向对手二矿口",
+        "detail": "折跃门马上完成！追猎利用 6 格射程点杀落单使徒/追猎，别白送残血追猎。",
+        "category": "timing",
+        "tts": "前线补水晶防卡人口，4个追猎压到对手二矿口准备接应折跃门",
+        "advanceWarnSec": 5
+      },
+      {
+        "id": "pvp-u4g-6",
+        "timeSec": 195,
+        "supply": 33,
+        "title": "⚔️ 3:15 折跃门完成！瞬间刷出 4 个追猎（共 8 追猎）强拆二矿与电池！",
+        "detail": "操作基本功：残血没盾的追猎往后拉一步再点回去，集火优先点爆对手护盾电池，对手拍了二矿根本挡不住 8~12 追猎！",
+        "category": "timing",
+        "tts": "3分15秒折跃门好了！瞬间刷出4个追猎集火点爆对手电池和二矿",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvp-u4g-7",
+        "timeSec": 222,
+        "supply": 41,
+        "title": "第二轮 4BG 续兵！若对手退守高地则立刻顺势拍自己二矿 + 下 VR 反隐！",
+        "detail": "本打法最大优点：打穿直接赢；打不穿高地坡口就原地拍二矿+VR出OB和不朽，绝不变成无脑送兵的一波！",
+        "category": "macro",
+        "tts": "第二轮4BG刷兵！拆掉二矿打不上高地就立刻回家拍二矿和VR转型",
+        "advanceWarnSec": 5,
+        "critical": true
+      }
+    ],
+    "macroLoops": [
+      {
+        "id": "pvp-u4g-loop-chrono",
+        "name": "折跃门全程拍星空加速",
+        "startSec": 120,
+        "endSec": 195,
+        "intervalSec": 25,
+        "tts": "继续给折跃门拍星空加速",
+        "badgeText": "加速给折跃门",
+        "enabled": true
+      },
+      {
+        "id": "pvp-u4g-loop-warp",
+        "name": "4BG 卡CD刷追猎 + 补水晶",
+        "startSec": 195,
+        "endSec": 330,
+        "intervalSec": 24,
+        "tts": "4BG好了立刻刷追猎，顺手补水晶别卡人口",
+        "badgeText": "4BG刷追猎 + 补水晶",
+        "enabled": true
+      }
+    ],
+    "enemyThreats": [
+      {
+        "id": "pvp-u4g-t1",
+        "timeSec": 235,
+        "title": "对手偷憋 4:00 隐刀反偷你主矿",
+        "scoutClue": "你压到二矿发现对手兵极少且没二矿",
+        "response": "立刻顺手下 VR 出 OB 留主矿，正面直接强冲进对手空虚主矿拆光水晶！",
+        "tts": "注意对手兵太少可能在憋隐刀，家里补VR出OB，正面坚决推进",
+        "severity": "danger"
+      }
+    ],
+    "keyUpgrades": [
+      {
+        "id": "pvp-u4g-u1",
+        "name": "折跃门 (全程加速)",
+        "targetSec": 125,
+        "ttsReminder": "BY好了立刻点折跃门并给加速"
+      },
+      {
+        "id": "pvp-u4g-u2",
+        "name": "转型 VR (若未一波打死)",
+        "targetSec": 230,
+        "ttsReminder": "打不穿高地记得下VR出OB防隐刀"
+      }
+    ]
+  },
+  {
+    "id": "pvp-universal-1base-3gate-robo",
+    "name": "【万能基本功 PvP】单矿 3BG + VR 不朽棱镜（克制一切野建筑与裸双）",
+    "matchup": "PvP",
+    "difficulty": "入门",
+    "summary": "PvP 最扎实、完全不怕对手任何狗招的单矿 3BG + VR 流程！建筑全在自己主矿安全无风险，VR 出 1 OB 彻底免疫隐刀、连产 2 个不朽者 + 折跃棱镜，4:15 正面强推能直接吃掉对手 4BG、野VR 和所有两矿运营！",
+    "coreGoal": "22 农民单矿双气满采，家里稳守防一切狗招，4:15 带着「2不朽 + 折跃棱镜 + OB + 追猎叉子」正面碾压",
+    "steps": [
+      {
+        "id": "pvp-3gvr-1",
+        "timeSec": 17,
+        "supply": 14,
+        "title": "主矿斜坡标准双BG双气：14水晶 → 15BG → 16气 → 17气 → 18二BG",
+        "detail": "18 BG 下完派农民探路看对手是不是光炮/野BG；主矿斜坡做好半堵口！",
+        "category": "scout",
+        "tts": "标准双BG双气开局，18人口下第二个BG并派农民探路",
+        "advanceWarnSec": 4
+      },
+      {
+        "id": "pvp-3gvr-2",
+        "timeSec": 84,
+        "supply": 20,
+        "title": "下控制芯核 (BY) + 21 补 2 号水晶 + 农民停在 22 个满采",
+        "detail": "主矿 16 矿 + 6 气（22农）是单矿 3BG + VR 不断产能的黄金配比！",
+        "category": "macro",
+        "tts": "20人口下BY，21补水晶，农民停在22个单矿双气满采",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-3gvr-3",
+        "timeSec": 120,
+        "supply": 23,
+        "title": "BY完成：双BG出 2 个追猎 + 点折跃门 + 第一时间拍机械台 (VR)！",
+        "detail": "本打法灵魂：2:00 准时在主矿安全处拍下 VR！不怕被拆，稳定出不朽和反隐！",
+        "category": "build",
+        "tts": "BY好了出两个追猎、点折跃门，立刻在家里拍下机械台VR",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-3gvr-4",
+        "timeSec": 155,
+        "supply": 28,
+        "title": "补第 3 座 BG（共 3BG）+ 家里坡口拍 1 个护盾电池防单矿冲锋",
+        "detail": "即使对手打极速单矿 4BG 或野双BG，你的主矿高地电池+追猎也能 100% 无损守住！",
+        "category": "build",
+        "tts": "补第三座BG，坡口拍一个护盾电池防对手偷袭",
+        "advanceWarnSec": 5
+      },
+      {
+        "id": "pvp-3gvr-5",
+        "timeSec": 170,
+        "supply": 31,
+        "title": "VR完成：立刻连续加速产第 1 个不朽者 (Immortal)！",
+        "detail": "如果不朽者期间侦查到对手有隐刀风险，可以先出 1 个 OB 再出不朽；正常直接双加速连产 2 个不朽！",
+        "category": "timing",
+        "tts": "VR好了！连续拍星空加速产第一个不朽者",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-3gvr-6",
+        "timeSec": 205,
+        "supply": 38,
+        "title": "第 1 个不朽出厂 → 立刻加速接第 2 个不朽者 + 3BG 持续刷追猎！",
+        "detail": "提前补水晶别卡 39/47 人口！大部队开始在家里坡口集结。",
+        "category": "timing",
+        "tts": "第一个不朽出来了，立刻加速造第二个不朽，3BG刷追猎别卡人口",
+        "advanceWarnSec": 5,
+        "critical": true
+      },
+      {
+        "id": "pvp-3gvr-7",
+        "timeSec": 235,
+        "supply": 46,
+        "title": "VR 接造折跃棱镜 (Warp Prism) + 1 个 OB（防隐刀），全军出门推进！",
+        "detail": "此时你已有 2 不朽 + 8 追猎/叉子！折跃棱镜造好直接追上大军当移动快刷点与救不朽神器！",
+        "category": "timing",
+        "tts": "VR造折跃棱镜，双不朽带队全军出门压向对手二矿",
+        "advanceWarnSec": 6,
+        "critical": true
+      },
+      {
+        "id": "pvp-3gvr-8",
+        "timeSec": 265,
+        "supply": 54,
+        "title": "⚔️ 4:25 双不朽 + 棱镜 + 3BG 总攻！棱镜接送残血不朽，正面碾压对手二矿与高地！",
+        "detail": "微操技巧：不朽盾打空立刻点进棱镜再放出来满状态继续轰！前线棱镜狂刷狂热者顶伤害、不朽点爆电池与追猎，基本一波带走！",
+        "category": "timing",
+        "tts": "双不朽配折跃棱镜总攻到位！注意棱镜救残血不朽，前线狂刷狂热者拿下比赛",
+        "advanceWarnSec": 6,
+        "critical": true
+      }
+    ],
+    "macroLoops": [
+      {
+        "id": "pvp-3gvr-loop-chrono",
+        "name": "星空加速全砸 VR 不朽与棱镜",
+        "startSec": 170,
+        "endSec": 270,
+        "intervalSec": 24,
+        "tts": "把星空加速拍给VR造不朽和棱镜",
+        "badgeText": "加速给 VR 不朽！",
+        "enabled": true
+      },
+      {
+        "id": "pvp-3gvr-loop-warp",
+        "name": "3BG 卡CD刷兵 + 补水晶",
+        "startSec": 195,
+        "endSec": 360,
+        "intervalSec": 24,
+        "tts": "3BG刷满狂热者和追猎，顺手补水晶别卡人口",
+        "badgeText": "3BG刷兵 + 补水晶",
+        "enabled": true
+      }
+    ],
+    "enemyThreats": [
+      {
+        "id": "pvp-3gvr-t1",
+        "timeSec": 190,
+        "title": "对手单矿野 4BG 提前冲你高地",
+        "scoutClue": "3:10 对手追猎冲到你高地坡口",
+        "response": "你有高地视野 + 电池 + 马上出厂的不朽者！稳守高地吃光对手 4BG 后直接反推带走！",
+        "tts": "注意3分10秒防对手4BG冲高地，高地电池配不朽者完克对手",
+        "severity": "warning"
+      },
+      {
+        "id": "pvp-3gvr-t2",
+        "timeSec": 240,
+        "title": "对手 4:00 隐刀偷袭",
+        "scoutClue": "推到对手家发现兵很少",
+        "response": "VR 立刻补 1 个 OB 跟队或留家，主矿补电池，正面双不朽直接把对手拆穿！",
+        "tts": "4分钟注意防隐刀，VR记得补一个OB反隐",
+        "severity": "danger"
+      }
+    ],
+    "keyUpgrades": [
+      {
+        "id": "pvp-3gvr-u1",
+        "name": "折跃门 (WG)",
+        "targetSec": 125,
+        "ttsReminder": "BY好了立刻点折跃门"
+      },
+      {
+        "id": "pvp-3gvr-u2",
+        "name": "双不朽者 (2x Immortal)",
+        "targetSec": 210,
+        "ttsReminder": "VR加速连产两个不朽者"
+      },
+      {
+        "id": "pvp-3gvr-u3",
+        "name": "折跃棱镜 + OB 反隐",
+        "targetSec": 245,
+        "ttsReminder": "造完双不朽记得接棱镜和OB"
+      }
+    ]
   }
 ]

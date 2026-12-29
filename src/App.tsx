@@ -46,6 +46,7 @@ import {
   pollSc2ClientApi,
   quitApp,
   setOverlayClickThrough,
+  setOverlaySize,
   showOverlayWindow,
   toggleOverlayVisibility,
 } from './services/tauriBridge';
@@ -133,6 +134,7 @@ function OverlayWindowApp() {
         gameState={shared.gameState}
         settings={settings}
         completedUpgrades={shared.completedUpgrades}
+        onToggleUpgrade={(id) => void emitCrossWindowEvent('coach://toggle-checkpoint', id)}
         latestVision={shared.latestVision}
         visionLoading={shared.visionLoading}
         visionError={shared.visionError}
@@ -594,6 +596,10 @@ function StudioWindowApp() {
       setIsOverlayLocked(locked);
     }).then((fn) => unsubs.push(fn));
 
+    void listenCrossWindowEvent<string>('coach://toggle-checkpoint', (checkpointId) => {
+      setCompletedUpgrades((prev) => ({ ...prev, [checkpointId]: !prev[checkpointId] }));
+    }).then((fn) => unsubs.push(fn));
+
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -857,6 +863,13 @@ function StudioWindowApp() {
                     overlay: { ...prev.overlay, ...patch },
                   }))
                 }
+                onApplyOverlaySize={(width, height) => {
+                  handleUpdateSettings((prev) => ({
+                    ...prev,
+                    overlay: { ...prev.overlay, width, height },
+                  }));
+                  void setOverlaySize(width, height);
+                }}
                 onUpdateCloudSync={(patch) =>
                   handleUpdateSettings((prev) => ({
                     ...prev,

@@ -104,9 +104,13 @@ export interface VoiceSettings {
 
 export interface OverlaySettings {
   opacity: number;
+  scale: number;
+  width: number;
+  height: number;
   clickThrough: boolean;
   compactMode: boolean;
   showMacroBar: boolean;
+  showCheckpoints: boolean;
   showThreats: boolean;
   showVisionCard: boolean;
   autoSwitchBuildOnMatchStart: boolean;
