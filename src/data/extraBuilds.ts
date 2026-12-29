@@ -1,4 +1,4 @@
-import { BuildOrder } from '../types/coach';
+import type { BuildOrder } from '../types/coach';
 
 /**
  * 10 套进阶/实战神族战术库（覆盖 PvT / PvZ / PvP 主流压制、一波与特色运营流派）

@@ -2,8 +2,6 @@ import React, { useMemo } from 'react';
 import {
   AlertTriangle,
   Brain,
-  Building2,
-  CheckCircle2,
   Clock,
   Eye,
   EyeOff,
@@ -26,6 +24,7 @@ import {
   VisionAnalysisResult,
 } from '../types/coach';
 import { startOverlayDrag, startOverlayResize } from '../services/tauriBridge';
+import { CheckpointBoard } from './CheckpointBoard';
 import { formatGameTime } from '../utils/time';
 
 interface HudOverlayProps {
@@ -44,50 +43,6 @@ interface HudOverlayProps {
   onQuitApp?: () => void;
   onTriggerVision?: () => void;
   isStandaloneWindow?: boolean;
-}
-
-interface BuildingCheckpoint {
-  id: string;
-  label: string;
-  targetSec: number;
-}
-
-const BUILDING_MATCHERS: { key: string; label: string; regex: RegExp }[] = [
-  { key: 'nat', label: '二矿', regex: /二矿|2矿|自然矿/ },
-  { key: 'by', label: 'BY', regex: /BY|控制芯核/ },
-  { key: 'vc', label: 'VC', regex: /VC|暮光议会/ },
-  { key: 'vr', label: 'VR', regex: /VR|机械台/ },
-  { key: 'vs', label: 'VS', regex: /VS|星门|飞机场/ },
-  { key: 'bf', label: '锻炉BF', regex: /BF|锻炉/ },
-  { key: 'third', label: '三矿', regex: /三矿|3矿/ },
-  { key: 'vt', label: '圣堂VT', regex: /VT|圣堂档案馆/ },
-  { key: 'vb', label: '支援站VB', regex: /VB|机械支援站/ },
-  { key: 'vf', label: '航标VF', regex: /VF|舰队航标/ },
-  { key: 'dt', label: '隐刀塔', regex: /隐刀塔|黑暗圣殿/ },
-  { key: 'fourth', label: '四矿', regex: /四矿|4矿/ },
-];
-
-function extractBuildingCheckpoints(build: BuildOrder | undefined): BuildingCheckpoint[] {
-  if (!build) return [];
-  const sorted = [...build.steps].sort((a, b) => a.timeSec - b.timeSec);
-  const found: BuildingCheckpoint[] = [];
-  const seen = new Set<string>();
-
-  for (const step of sorted) {
-    const text = `${step.title} ${step.detail}`;
-    for (const matcher of BUILDING_MATCHERS) {
-      if (seen.has(matcher.key)) continue;
-      if (matcher.regex.test(text)) {
-        seen.add(matcher.key);
-        found.push({
-          id: `bldg-${build.id}-${matcher.key}`,
-          label: matcher.label,
-          targetSec: step.timeSec,
-        });
-      }
-    }
-  }
-  return found.sort((a, b) => a.targetSec - b.targetSec);
 }
 
 const CATEGORY_META: Record<
@@ -149,8 +104,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
     [build]
   );
 
-  const buildingCheckpoints = useMemo(() => extractBuildingCheckpoints(build), [build]);
-
   // Current step: first step whose timeSec >= nowSec - 8
   const currentIdx = sortedSteps.findIndex((s) => s.timeSec >= nowSec - 8);
   const effectiveIdx = currentIdx === -1 ? Math.max(0, sortedSteps.length - 1) : currentIdx;
@@ -167,15 +120,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
   // Active enemy timing threat within [-22s, +24s]
   const activeThreat = build?.enemyThreats.find(
     (t) => nowSec >= t.timeSec - 22 && nowSec <= t.timeSec + 24
-  );
-
-  const overdueUpgrades =
-    build?.keyUpgrades.filter(
-      (u) => !completedUpgrades[u.id] && nowSec >= u.targetSec + 10
-    ) ?? [];
-
-  const overdueBuildings = buildingCheckpoints.filter(
-    (b) => !completedUpgrades[b.id] && nowSec >= b.targetSec + 12
   );
 
   const sourceLabel =
@@ -323,100 +267,15 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           </div>
         )}
 
-        {/* Replay-Style Key Buildings & Upgrades Checkpoint Matrix (Never Lose Track After Fighting!) */}
-        {settings.overlay.showCheckpoints &&
-          (buildingCheckpoints.length > 0 || (build?.keyUpgrades.length ?? 0) > 0) && (
-            <div className="p-2 rounded-lg bg-slate-950/80 border border-slate-800/90 space-y-1.5">
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="font-bold text-cyan-300 flex items-center gap-1">
-                  <Building2 className="w-3 h-3" />
-                  关键建筑 & 技能检查点（漏了立刻标红）
-                </span>
-                {overdueBuildings.length + overdueUpgrades.length > 0 && (
-                  <span className="text-rose-400 font-bold animate-pulse">
-                    {overdueBuildings.length + overdueUpgrades.length} 项已过时间点!
-                  </span>
-                )}
-              </div>
-
-              {/* Row 1: Key Buildings */}
-              {buildingCheckpoints.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {buildingCheckpoints.map((b) => {
-                    const done = !!completedUpgrades[b.id];
-                    const dueNow = !done && nowSec >= b.targetSec - 10 && nowSec <= b.targetSec + 12;
-                    const overdue = !done && nowSec > b.targetSec + 12;
-                    const lateSec = Math.floor(nowSec - b.targetSec);
-                    return (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => onToggleUpgrade?.(b.id)}
-                        title={`点击标记「${b.label}」已完成（目标 ${formatGameTime(b.targetSec)}）`}
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] border transition ${
-                          done
-                            ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 line-through opacity-70'
-                            : overdue
-                            ? 'bg-rose-500/25 border-rose-400/80 text-rose-200 font-bold'
-                            : dueNow
-                            ? 'bg-amber-500/25 border-amber-400 text-amber-200 font-bold animate-pulse'
-                            : 'bg-slate-900/90 border-slate-700/80 text-slate-300 hover:border-cyan-400'
-                        }`}
-                      >
-                        <span className="font-semibold">{b.label}</span>
-                        <span className="font-mono opacity-85">
-                          {done
-                            ? '✓'
-                            : overdue
-                            ? `+${lateSec}s`
-                            : formatGameTime(b.targetSec)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Row 2: Key Upgrades / Tech Skills */}
-              {build && build.keyUpgrades.length > 0 && (
-                <div className="flex flex-wrap gap-1 pt-1 border-t border-slate-800/70">
-                  {build.keyUpgrades.map((u) => {
-                    const done = !!completedUpgrades[u.id];
-                    const dueNow = !done && nowSec >= u.targetSec - 10 && nowSec <= u.targetSec + 10;
-                    const overdue = !done && nowSec > u.targetSec + 10;
-                    const lateSec = Math.floor(nowSec - u.targetSec);
-                    return (
-                      <button
-                        key={u.id}
-                        type="button"
-                        onClick={() => onToggleUpgrade?.(u.id)}
-                        title={`点击标记「${u.name}」已研究（目标 ${formatGameTime(u.targetSec)}）`}
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] border transition ${
-                          done
-                            ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 line-through opacity-70'
-                            : overdue
-                            ? 'bg-rose-500/25 border-rose-400 text-rose-200 font-bold animate-pulse'
-                            : dueNow
-                            ? 'bg-purple-500/30 border-purple-400 text-purple-200 font-bold'
-                            : 'bg-slate-900/80 border-slate-700 text-purple-200/80 hover:border-purple-400'
-                        }`}
-                      >
-                        <CheckCircle2 className="w-2.5 h-2.5 shrink-0" />
-                        <span>{u.name}</span>
-                        <span className="font-mono opacity-80">
-                          {done
-                            ? '✓'
-                            : overdue
-                            ? `晚${lateSec}s`
-                            : formatGameTime(u.targetSec)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+        {settings.overlay.showCheckpoints && build && (
+          <CheckpointBoard
+            build={build}
+            now={nowSec}
+            completed={completedUpgrades}
+            onToggle={onToggleUpgrade}
+            compact={settings.overlay.compactMode}
+          />
+        )}
 
         {/* Just-Passed Step Recall Strip (So You Never Lose Place After Microing!) */}
         {showPrevRecall && prevStep && (

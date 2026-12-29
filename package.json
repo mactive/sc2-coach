@@ -1,12 +1,13 @@
 {
   "name": "sc2-protoss-coach",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "StarCraft II Protoss Real-Time Tactical HUD Overlay & Multimodal AI Coach",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "test": "node --experimental-strip-types --test tests/checkpoints.test.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",

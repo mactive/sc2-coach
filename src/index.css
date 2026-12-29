@@ -58,3 +58,53 @@ body.overlay-mode {
 .hud-pulse-gold {
   animation: pulseBorder 1.8s infinite;
 }
+
+/* Grid columns follow the actual HUD width, including its user-selected zoom. */
+.checkpoint-board {
+  padding: 8px;
+  background: #030917e0;
+  border: 1px solid #1d2d45;
+  border-radius: 9px;
+  --icon-size: 27px;
+}
+.checkpoint-group { color: #77e6fb; --tile-width: 72px; }
+.checkpoint-group.upgrade { color: #c5b8ff; --tile-width: 99px; }
+.checkpoint-group + .checkpoint-group { margin-top: 8px; }
+.checkpoint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile-width)), 1fr));
+  gap: 4px;
+}
+.checkpoint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: #e1edff;
+  border-radius: 5px;
+  border: 1px solid #273954;
+  background: linear-gradient(115deg, #14233c, #0e1628);
+  font-size: 11px;
+  line-height: 1.2;
+}
+.upgrade .checkpoint { background: linear-gradient(115deg, #211d3e, #12172e); border-color: #373456; }
+.checkpoint-time {
+  display: block;
+  margin-top: 2px;
+  font: 10px/1.1 ui-monospace, monospace;
+  color: #adc2dc;
+}
+.checkpoint-icon { width: var(--icon-size, 28px); height: var(--icon-size, 28px); flex: none; }
+.checkpoint[data-status="due"] { background: #392b1c; border-color: #f3b74e; color: #ffe8ab; }
+.checkpoint[data-status="overdue"] { background: #431729; border-color: #e95a7d; color: #ffd6df; }
+.checkpoint[data-status="done"] { background: #082925; border-color: #176352; color: #69e2b4; }
+.checkpoint[data-status="done"] .checkpoint-icon { opacity: .68; }
+.checkpoint:not([data-status="pending"]) .checkpoint-time { color: inherit; font-weight: 600; }
+.checkpoint:hover, .checkpoint:focus-visible { border-color: currentColor; }
+.checkpoint-board.is-compact { padding: 5px; --icon-size: 21px; }
+.is-compact .checkpoint { padding: 2px 3px; gap: 3px; font-size: 10px; }
+.is-compact .checkpoint-group { --tile-width: 65px; }
+.is-compact .checkpoint-group.upgrade { --tile-width: 90px; }

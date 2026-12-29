@@ -1,5 +1,5 @@
-import { BuildOrder, CoachSettings } from '../types/coach';
-import { EXTRA_PROTOSS_BUILDS } from './extraBuilds';
+import type { BuildOrder, CoachSettings } from '../types/coach';
+import { EXTRA_PROTOSS_BUILDS } from './extraBuilds.ts';
 
 export const DEFAULT_VISION_PROMPT = `你是星际争霸2 (StarCraft II: LotV) 宗师级神族 (Protoss) 实时战术教练。
 请仔细分析这张游戏画面截图（结合我提供的当前游戏时间与正在执行的战术）：

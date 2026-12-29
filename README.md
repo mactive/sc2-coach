@@ -1,7 +1,7 @@
 # SC2 Protoss Coach — 星际争霸2神族实时战术悬浮教练
 
 > 🌐 **在线神族战术与 2026 运营百科主站**：[https://sc2.macmeng.com](https://sc2.macmeng.com)  
-> 📦 **Windows & macOS 安装包下载**：前往本仓库 [Actions](https://github.com/mactive/sc2-coach/actions) 页面下载最新构建的 `sc2-protoss-coach-windows`（`.exe` / `.msi`）或 `sc2-protoss-coach-macos-universal`（支持 Apple Silicon M1–M4 与 Intel Mac 的 `.dmg`）
+> 📦 **Windows & macOS 安装包下载**：前往本仓库 [Actions](https://github.com/mactive/sc2-coach/actions) 页面下载最新构建的 `sc2-protoss-coach-windows`（`.exe` / `.msi`）或 `sc2-protoss-coach-macos-universal`（支持 Apple Silicon 与 Intel Mac 的 `.dmg`）
 
 ![SC2 神族实时战术悬浮教练 HUD](docs/promo/promo-1-hud-overlay.jpg)
 ![AI 识图实时指挥 + .SC2Replay 录像一键复盘](docs/promo/promo-2-ai-vision-replay.jpg)
@@ -37,7 +37,12 @@
    - **人机专项基本功打卡（2 套）**：
      - 【人机基本功训练①】5分钟两矿 50 农 · 0 卡人口节奏打卡
      - 【人机基本功训练②】8分钟 150 人口三矿暴兵 · 不卡钱进阶打卡
-2. **Windows 最顶层透明穿透 HUD 悬浮窗**
+2. **Windows 和 macOS 置顶透明 HUD 悬浮窗**
+   - v1.4.1 在悬浮窗和控制台预览中显示关键建筑、升级与里程碑的独立图标。悬停查看全名和目标时间，点击标记完成，再次点击撤销。临近目标显示金色，超时显示红色。只有人口要求的检查点按人口显示，不按时间催促。
+   - 内置战术按实际建造步骤显示时间。自定义战术可在步骤标题中写「拍二矿」「下机械台」等明确指令，使用「+」分隔多个动作。侦查说明不会触发建造提醒。
+
+   ![PvT 关键建筑、升级图标与目标时间](docs/hud-checkpoints.png)
+
    - 独立悬浮窗常驻屏幕最顶层 (`alwaysOnTop`)，按 **`F8`** 一键开启/关闭鼠标穿透 (`set_ignore_cursor_events`)，实战操作完全不被遮挡。
    - 零外挂风险：不读取游戏内存、不注入 DirectX 钩子。
 3. **实时游戏时间与对局状态感知**
@@ -94,6 +99,16 @@ npm run dev
 - 开发运行：双击运行 `scripts/windows-dev.bat`
 - 打包安装程序：双击运行 `scripts/windows-build.bat`，生成的 `.exe` / `.msi` 安装包位于 `src-tauri/target/release/bundle/`
 
-### 3. 免配置 Windows 环境自动打包 `.exe` (GitHub Actions)
+### 3. 自动打包 Windows 和 macOS 安装包
 
-直接将本项目推送到 GitHub 仓库，`.github/workflows/build-windows.yml` 会自动在云端 Windows  runner 上编译并上传 `sc2-protoss-coach-windows`（包含 NSIS `.exe` 安装包、`.msi` 安装包及独立 `.exe` 可执行文件），在 GitHub Actions 页面直接下载即可！
+推送到 `main`、`master` 或创建 `v*` 标签后，GitHub Actions 会运行检查点测试（Node.js 22 下执行 `npm test`）并分别构建两个平台的安装包。也可在 [Actions](https://github.com/mactive/sc2-coach/actions) 中手动运行。构建产物保留 30 天。
+
+- `sc2-protoss-coach-windows` 包含 NSIS 安装包、MSI 安装包和独立可执行文件。
+- `sc2-protoss-coach-macos-universal` 包含支持 Apple Silicon 与 Intel 的 DMG 和保留可执行权限的应用压缩包。当前使用本地临时签名，未经 Apple 公证。
+
+在已安装 Rust 和 Xcode 命令行工具的 Mac 上，可以用以下命令生成通用安装包。
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+APPLE_SIGNING_IDENTITY=- npx tauri build --target universal-apple-darwin --bundles dmg,app
+```

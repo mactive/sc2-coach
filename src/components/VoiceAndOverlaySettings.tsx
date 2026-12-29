@@ -275,7 +275,7 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold text-white flex items-center gap-2">
             <Layers className="w-4 h-4 text-amber-400" />
-            Windows 屏幕最顶层 HUD 悬浮窗设置
+            置顶 HUD 悬浮窗设置
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -365,7 +365,7 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
                 onChange={(e) => onUpdateOverlay({ showCheckpoints: e.target.checked })}
                 className="accent-cyan-400"
               />
-              显示录像风格「关键建筑 & 技能检查点」
+              显示关键建筑、升级与里程碑图标
             </label>
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
               <input

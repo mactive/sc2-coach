@@ -26,6 +26,8 @@ import {
   Matchup,
   StepCategory,
 } from '../types/coach';
+import { CheckpointIcon } from './CheckpointIcon';
+import { upgradeVisual } from '../data/checkpoints';
 import { voiceService } from '../services/voiceService';
 import { formatGameTime, generateId, parseTimeInput } from '../utils/time';
 
@@ -918,20 +920,23 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
               key={upg.id}
               className="p-3 rounded-xl border border-slate-800 bg-slate-900/75 grid grid-cols-12 gap-2 text-xs items-center"
             >
-              <div className="col-span-4">
-                <label className="text-[10px] text-slate-400">升级 / 里程碑名称</label>
-                <input
-                  value={upg.name}
-                  onChange={(e) =>
-                    patchActiveBuild((b) => ({
-                      ...b,
-                      keyUpgrades: b.keyUpgrades.map((u) =>
-                        u.id === upg.id ? { ...u, name: e.target.value } : u
-                      ),
-                    }))
-                  }
-                  className="w-full px-2 py-1 rounded bg-slate-950 border border-slate-700 text-white"
-                />
+              <div className="col-span-4 flex items-center gap-2">
+                <CheckpointIcon {...upgradeVisual(upg.name)} />
+                <label className="min-w-0 flex-1 text-[10px] text-slate-400">
+                  升级 / 里程碑名称
+                  <input
+                    value={upg.name}
+                    onChange={(e) =>
+                      patchActiveBuild((b) => ({
+                        ...b,
+                        keyUpgrades: b.keyUpgrades.map((u) =>
+                          u.id === upg.id ? { ...u, name: e.target.value } : u
+                        ),
+                      }))
+                    }
+                    className="w-full text-xs px-2 py-1 rounded bg-slate-950 border border-slate-700 text-white"
+                  />
+                </label>
               </div>
               <div className="col-span-2">
                 <label className="text-[10px] text-slate-400">最晚时间</label>

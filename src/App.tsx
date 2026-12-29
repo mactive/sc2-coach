@@ -650,7 +650,7 @@ function StudioWindowApp() {
             <h1 className="text-sm font-extrabold tracking-wide text-white flex items-center gap-2">
               SC2 PROTOSS COACH
               <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-mono">
-                Tauri v2 · Win 置顶穿透版
+                Tauri v2 · Windows / macOS
               </span>
             </h1>
             <p className="text-[11px] text-slate-400">
