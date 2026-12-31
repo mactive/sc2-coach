@@ -1,5 +1,5 @@
 /**
- * 生成供 Cloudflare KV 导入的初始预设数据 JSON（builds:v1, config:v1, meta:v1）
+ * 生成供 Cloudflare KV 导入的初始预设数据 JSON（bundle:v2）
  * 运行方式：node scripts/export-cloud-seed.mjs
  */
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ await build({
   outfile: tmpBundle,
 });
 
-const { DEFAULT_PROTOSS_BUILDS, DEFAULT_SETTINGS } = await import(
+const { DEFAULT_BUILDS, DEFAULT_SETTINGS } = await import(
   pathToFileURL(tmpBundle).href
 );
 fs.unlinkSync(tmpBundle);
@@ -85,37 +85,11 @@ const cloudConfig = {
   ],
 };
 
-let nextVersion = 1;
-const metaPath = path.join(outDir, 'meta.json');
-if (fs.existsSync(metaPath)) {
-  try {
-    const prev = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-    if (typeof prev.version === 'number') nextVersion = prev.version + 1;
-  } catch {
-    // ignore
-  }
+const dest = path.join(outDir, 'bundle-v2.json');
+const previous = JSON.parse(fs.readFileSync(fs.existsSync(dest) ? dest : path.join(outDir,'meta.json'), 'utf8'));
+const builds = DEFAULT_BUILDS;
+if (JSON.stringify([previous.builds, previous.cloudConfig]) !== JSON.stringify([builds, cloudConfig])) {
+  const snapshot = {version: previous.version + 1, updatedAt: new Date().toISOString(), buildCount: builds.length, builds, cloudConfig};
+  fs.writeFileSync(dest, JSON.stringify(snapshot, null, 2) + '\n');
 }
-
-const meta = {
-  version: nextVersion,
-  updatedAt: new Date().toISOString(),
-  buildCount: DEFAULT_PROTOSS_BUILDS.length,
-};
-
-fs.writeFileSync(
-  path.join(outDir, 'builds.json'),
-  JSON.stringify(DEFAULT_PROTOSS_BUILDS, null, 2),
-  'utf8'
-);
-fs.writeFileSync(
-  path.join(outDir, 'config.json'),
-  JSON.stringify(cloudConfig, null, 2),
-  'utf8'
-);
-fs.writeFileSync(
-  path.join(outDir, 'meta.json'),
-  JSON.stringify(meta, null, 2),
-  'utf8'
-);
-
-console.log(`Exported ${DEFAULT_PROTOSS_BUILDS.length} builds & cloud config to ${outDir}`);
+console.log('Exported', builds.length, 'builds to', dest);

@@ -1,4 +1,15 @@
-export type Matchup = 'PvT' | 'PvZ' | 'PvP' | 'Custom';
+export type Race = 'P' | 'T' | 'Z';
+export type Matchup = `${Race}v${Race}` | 'Custom';
+
+export interface PracticeTarget {
+  timeSec: number;
+  workers: number;
+  bases: number;
+  production: number; // Gateways, Barracks, or Queens for the selected race
+  armySupply: number;
+  buildings: string;
+  army: string;
+}
 
 export type StepCategory =
   | 'build'
@@ -52,6 +63,9 @@ export interface BuildOrder {
   id: string;
   name: string;
   matchup: Matchup;
+  race?: Race; // Older Custom drills are Protoss
+  practiceEdited?: boolean; // Local override, excluded from cloud uploads
+  practiceTargets?: PracticeTarget[];
   difficulty: '入门' | '标准天梯' | '进阶';
   summary: string;
   coreGoal: string;

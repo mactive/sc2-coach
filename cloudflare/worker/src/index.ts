@@ -1,3 +1,5 @@
+import { validateBuilds } from '../../../src/data/validateBuilds';
+import type { BuildOrder } from '../../../src/types/coach';
 import {
   BUILDING_GUIDES,
   MACRO_BENCHMARKS,
@@ -23,6 +25,7 @@ interface CloudMeta {
   buildCount: number;
 }
 
+const KEY_V2 = 'bundle:v2';
 const KEY_BUILDS = 'builds:v1';
 const KEY_CONFIG = 'config:v1';
 const KEY_META = 'meta:v1';
@@ -76,6 +79,13 @@ function sanitizeCloudConfig(raw: Record<string, unknown>): Record<string, unkno
   return cloned;
 }
 
+async function currentMeta(env: Env): Promise<CloudMeta> {
+  const bundle = await env.SC2_COACH_KV.get<CloudMeta>(KEY_V2, 'json');
+  if (!bundle) return readMeta(env);
+  const { version, updatedAt, buildCount } = bundle;
+  return { version, updatedAt, buildCount };
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') {
@@ -88,10 +98,10 @@ export default {
     try {
       // Root main site (HTML encyclopedia & live builds hub; ?format=json or /api/status for JSON)
       if (request.method === 'GET' && path === '/') {
-        const meta = await readMeta(env);
+        const meta = await currentMeta(env);
         if (url.searchParams.get('format') === 'json') {
           return jsonResponse({
-            service: 'SC2 Protoss Coach Cloud Preset API',
+            service: 'SC2 Coach Cloud Preset API',
             domain: 'sc2.macmeng.com',
             status: 'ok',
             ...meta,
@@ -108,19 +118,20 @@ export default {
 
       // GET /api/status — JSON service health
       if (request.method === 'GET' && path === '/api/status') {
-        const meta = await readMeta(env);
+        const meta = await currentMeta(env);
         return jsonResponse({
-          service: 'SC2 Protoss Coach Cloud Preset API',
+          service: 'SC2 Coach Cloud Preset API',
           domain: 'sc2.macmeng.com',
           status: 'ok',
           ...meta,
           endpoints: {
             portal: 'GET /',
             guide: 'GET /api/guide',
-            bundle: 'GET /api/bundle',
+            bundle: 'GET /api/v2/bundle',
+            legacy: 'GET /api/bundle',
             builds: 'GET /api/builds | PUT /api/builds (Bearer Token)',
             config: 'GET /api/config | PUT /api/config (Bearer Token)',
-            updateAll: 'PUT /api/bundle (Bearer Token)',
+            updateAll: 'PUT /api/v2/bundle (Bearer Token)',
           },
         });
       }
@@ -142,6 +153,24 @@ export default {
           200,
           'public, max-age=300'
         );
+      }
+
+      // Keep v1 intact for installed Protoss-only clients. One KV value per v2 snapshot.
+      if (path === '/api/v2/bundle') {
+        if (request.method === 'GET') {
+          const data = await env.SC2_COACH_KV.get(KEY_V2, 'json');
+          return data ? jsonResponse(data) : jsonResponse({ error: 'No v2 presets' }, 404);
+        }
+        if (request.method === 'PUT') {
+          if (!isAuthorized(request, env)) return jsonResponse({ error: 'Unauthorized' }, 401);
+          const { builds, cloudConfig } = await request.json<{ builds: BuildOrder[]; cloudConfig: Record<string, unknown> }>();
+          try { validateBuilds(builds); }
+          catch (err) { return jsonResponse({ error: String(err) }, 400); }
+          const prev = await currentMeta(env);
+          const meta = { version: prev.version + 1, updatedAt: new Date().toISOString(), buildCount: builds.length };
+          await env.SC2_COACH_KV.put(KEY_V2, JSON.stringify({ ...meta, builds, cloudConfig: sanitizeCloudConfig(cloudConfig) }));
+          return jsonResponse({ ok: true, ...meta });
+        }
       }
 
       // GET /api/bundle — single fast request for desktop client startup sync

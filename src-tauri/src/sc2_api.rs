@@ -61,16 +61,20 @@ fn normalize_race(raw: &str) -> &'static str {
     }
 }
 
-fn detect_protoss_matchup(opponent_race: &str) -> Option<String> {
-    match opponent_race {
-        "Terr" => Some("PvT".to_string()),
-        "Zerg" => Some("PvZ".to_string()),
-        "Prot" => Some("PvP".to_string()),
+fn race_letter(race: &str) -> Option<char> {
+    match race {
+        "Prot" => Some('P'),
+        "Terr" => Some('T'),
+        "Zerg" => Some('Z'),
         _ => None,
     }
 }
 
-pub async fn fetch_sc2_state() -> Option<Sc2GameState> {
+fn detect_matchup(player: &str, opponent: &str) -> Option<String> {
+    Some(format!("{}v{}", race_letter(player)?, race_letter(opponent)?))
+}
+
+pub async fn fetch_sc2_state(preferred_race: &str) -> Option<Sc2GameState> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_millis(750))
         .build()
@@ -102,12 +106,12 @@ pub async fn fetch_sc2_state() -> Option<Sc2GameState> {
     let in_game =
         ui_resp.active_screens.is_empty() && game_resp.display_time > 0.0 && all_undecided;
 
-    // Prefer identifying the local human / Protoss player and the opponent
+    // In PvP-style human matches the API has no local-player flag. Use the selected race.
     let (self_idx, self_player) = game_resp
         .players
         .iter()
         .enumerate()
-        .find(|(_, p)| p.player_type.eq_ignore_ascii_case("user") && normalize_race(&p.race) == "Prot")
+        .find(|(_, p)| p.player_type.eq_ignore_ascii_case("user") && normalize_race(&p.race) == preferred_race)
         .or_else(|| {
             game_resp
                 .players
@@ -133,7 +137,7 @@ pub async fn fetch_sc2_state() -> Option<Sc2GameState> {
         .map(|p| normalize_race(&p.race))
         .unwrap_or("Unknown");
 
-    let detected_matchup = detect_protoss_matchup(opponent_race);
+    let detected_matchup = detect_matchup(player_race, opponent_race);
 
     Some(Sc2GameState {
         source: "sc2-live".to_string(),
@@ -146,4 +150,18 @@ pub async fn fetch_sc2_state() -> Option<Sc2GameState> {
         player_name: self_player.map(|p| p.name.clone()).unwrap_or_default(),
         opponent_name: opponent_player.map(|p| p.name.clone()).unwrap_or_default(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn identifies_each_perspective() {
+        for (race, code) in [("Prot", "P"), ("Terr", "T"), ("Zerg", "Z")] {
+            for (other, opponent) in [("Prot", "P"), ("Terr", "T"), ("Zerg", "Z")] {
+                assert_eq!(detect_matchup(race, other), Some(format!("{code}v{opponent}")));
+            }
+        }
+        assert_eq!(detect_matchup("Terr", "Unknown"), None);
+    }
 }

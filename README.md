@@ -1,17 +1,27 @@
-# SC2 Protoss Coach — 星际争霸2神族实时战术悬浮教练
+# SC2 Coach — 星际争霸2三族运营与战术教练
 
-> 🌐 **在线神族战术与 2026 运营百科主站**：[https://sc2.macmeng.com](https://sc2.macmeng.com)  
-> 📦 **Windows & macOS 安装包下载**：前往本仓库 [Actions](https://github.com/mactive/sc2-coach/actions) 页面下载最新构建的 `sc2-protoss-coach-windows`（`.exe` / `.msi`）或 `sc2-protoss-coach-macos-universal`（支持 Apple Silicon 与 Intel Mac 的 `.dmg`）
+> 🌐 **SC2 Coach 三族战术与运营练习**：[https://sc2.macmeng.com](https://sc2.macmeng.com)<br>
+> 📦 **Windows & macOS 安装包下载**：前往本仓库 [Actions](https://github.com/mactive/sc2-coach/actions) 页面下载最新构建的 `sc2-coach-windows`（`.exe` / `.msi`）或 `sc2-coach-macos-universal`（支持 Apple Silicon 与 Intel Mac 的 `.dmg`）
 
-![SC2 神族实时战术悬浮教练 HUD](docs/promo/promo-1-hud-overlay.jpg)
-![AI 识图实时指挥 + .SC2Replay 录像一键复盘](docs/promo/promo-2-ai-vision-replay.jpg)
-![一站式星际2神族宗师工具箱](docs/promo/promo-3-ecosystem-portal.jpg)
+启动后先选自己的种族，再选基础训练或对战战术。左上角可以切换种族，程序会记住每个种族上次练习的战术。切换会结束当前计时并清空本局勾选。
 
-基于 **Tauri v2 (Rust) + React + TypeScript** 开发的极轻量级星际争霸2桌面实时教练程序，专为解决实战中**忘记补农民、忘记侦查、漏点关键科技升级、分不清对手战术与进攻时间点**而设计。
+![SC2 Coach 选择练习种族](docs/race-picker.png)
+
+## 按时间练运营
+
+- 按 F7 开始或暂停模拟，点击表格中的时间跳转，按「归零」重新练习。连接游戏后沿用游戏时钟。基础训练保持当前计划，对战战术可按对手自动切换。
+- 43 套方案共 261 个运营目标。每一行给出农民、基地、产能或虫后数、军队人口，以及关键建筑和兵种。神族 BG 含折跃门，人族兵营不含重工厂与星港，虫族基地含虫穴和主巢。建筑从开工计，军队按人口计，包含虫后。
+- 目标以无战损练习为参考。游戏接口提供时间和对局信息，实际数量由玩家自行核对。在表格或悬浮窗勾选达标，两边同步。战术目标可以增删、编辑，也可以按种族导入和导出 JSON。
+- 神族 5 分钟训练有 8 个检查点，最后以 50 农、5 BG 和 20 军队人口为目标。8 分钟训练有 14 个检查点，5:20 补到 10 BG，6:00 检查 64 农，8:00 达到 155 总人口。
+
+![神族 5 分钟练习和游戏内目标预览](docs/practice.png)
 
 ## 核心特性
 
-1. **内置 21 套详细神族天梯实战与万能基本功战术（支持按对抗筛选、设为开局默认、自由编排与云端同步）**
+1. **三族战术库**
+   - **人族**有 10 套对战战术和 1 套三矿生化基础训练。TvP 练坦克防闪追、双雷空投、渡鸦推进和解放者多线。TvZ 练火车控图、火车侠压制和隐形女妖转机械化。TvT 练坦克维京、双渡鸦和三重工阵地战。
+   - **虫族**有 10 套对战战术和 1 套注卵暴兵基础训练。ZvP 练三矿蟑螂、刺蛇狗和两矿虫洞。ZvT 练狗毒爆、蟑螂破坏者、飞龙和潜伏者。ZvZ 练狗毒爆转蟑螂、两矿封口和三矿飞龙。
+   - **神族**有以下 19 套对战战术和 2 套基础训练。
    - **PvT（7 套）**：
      - 【万能基本功】双 BF 满攻防猛男流（不朽冲锋白球闪电）
      - 标准单 BG 开局 → 闪烁追猎转巨像
@@ -38,29 +48,29 @@
      - 【人机基本功训练①】5分钟两矿 50 农 · 0 卡人口节奏打卡
      - 【人机基本功训练②】8分钟 150 人口三矿暴兵 · 不卡钱进阶打卡
 2. **Windows 和 macOS 置顶透明 HUD 悬浮窗**
-   - v1.4.1 在悬浮窗和控制台预览中显示关键建筑、升级与里程碑的独立图标。悬停查看全名和目标时间，点击标记完成，再次点击撤销。临近目标显示金色，超时显示红色。只有人口要求的检查点按人口显示，不按时间催促。
+   - 在悬浮窗和控制台预览中显示关键建筑、升级与里程碑的独立图标。悬停查看全名和目标时间，点击标记完成，再次点击撤销。临近目标显示金色，超时显示红色。只有人口要求的检查点按人口显示，不按时间催促。
    - 内置战术按实际建造步骤显示时间。自定义战术可在步骤标题中写「拍二矿」「下机械台」等明确指令，使用「+」分隔多个动作。侦查说明不会触发建造提醒。
 
    ![PvT 关键建筑、升级图标与目标时间](docs/hud-checkpoints.png)
 
    - 独立悬浮窗常驻屏幕最顶层 (`alwaysOnTop`)，按 **`F8`** 一键开启/关闭鼠标穿透 (`set_ignore_cursor_events`)，实战操作完全不被遮挡。
-   - 零外挂风险：不读取游戏内存、不注入 DirectX 钩子。
+   - 不读取游戏内存、不注入 DirectX 钩子。
 3. **实时游戏时间与对局状态感知**
-   - 自动轮询暴雪官方本地 Client API (`http://127.0.0.1:6119/game` & `/ui`)，实时同步游戏时钟，开局自动识别对手种族并切换对应 PvT / PvZ / PvP 战术！
+   - 自动轮询暴雪官方本地 Client API (`http://127.0.0.1:6119/game` & `/ui`)，实时同步游戏时钟，开局自动识别对手种族并切换对应种族的对战战术。
    - **防漏运营循环引擎**：定时循环语音+HUD 闪烁提醒「补农民 (Probe)」「拍星空加速」「提前补水晶」，并提供关键升级（折跃门、闪烁、一攻、冲锋等）超时催促与敌方关键进攻时间点预警。
 4. **多模态视觉大模型接入 (AI 看图辨战术)**
    - 支持 **OpenAI 兼容接口**（GPT-4o-mini / 通义千问 Qwen-VL / 硅基流动 / 本地 Ollama）与 **Google Gemini API**（如 `gemini-2.5-flash`）。
    - 游戏内按 **`F9`**（或开启定时自动截屏）调用 Rust 原生高速截屏并发送给大模型，实时读取人口、晶体矿堆积、空闲农民与侦查到的敌方建筑，给出**对手战术判断、预计进攻时间点与一句话语音应对建议**。
 5. **Cloudflare 云端预设同步（`https://sc2.macmeng.com`）**
    - 预设战术与云端配置托管在 Cloudflare Workers + KV（源码位于 `cloudflare/worker/`）。
-   - 客户端启动时默认自动从 `https://sc2.macmeng.com/api/bundle` 拉取最新预设战术并智能合并（保留你的本地自定义战术，且绝不覆盖本机 AI API Key）。
+   - 客户端启动时默认自动从 `https://sc2.macmeng.com/api/v2/bundle` 拉取最新预设战术并智能合并（保留本地独有战术和编辑过的运营目标，不覆盖本机 AI API Key）。
    - 在「语音 / 悬浮窗设置」中填入同步管理令牌 (`SYNC_ADMIN_TOKEN`) 后，可一键把你在控制台编排好的战术直接推送发布到 `sc2.macmeng.com`。
 6. **内置 `.SC2Replay` 录像复盘分析器（v1.3.0 新增 · 零外部依赖）**
    - 自动扫描本机 Windows `文档\StarCraft II\Accounts\...\Replays` 目录（含 OneDrive 文档路径）列出最近对局，同时支持任意拖入 `.SC2Replay` 文件。
    - 纯本地自研 MPQ + 暴雪 `VersionedDecoder` 解析器，通吃所有星际2版本（实测支持最新 **Patch 5.0.15** 及中文客户端）。
-   - 自动对照 2026 神族运营基准给出评分 (`S/A/B/C/D`)、2/3/4 矿实际落地偏差、4/5/6 分钟农民曲线、卡人口总时长、断农空窗、平均余矿、掉农波次、对手战术还原，并支持一键调用已配置的大模型生成 **AI 宗师深度复盘报告**。
+   - 根据录像中所选玩家的种族对照运营参考值给出评分 (`S/A/B/C/D`)、2/3/4 矿实际落地偏差、4/5/6 分钟农民曲线、卡人口总时长、断农空窗、平均余矿、掉农波次、对手战术还原，并支持一键调用已配置的大模型生成 **AI 宗师深度复盘报告**。
 7. **内置 SC2 对局模拟器（macOS / Windows 均可直接调试）**
-   - 无需启动星际2即可在 Mac 上模拟 PvT/PvZ/PvP 全流程时间轴、1x/2x/4x 变速调试语音播报、上传截图或生成模拟游戏帧测试 AI 识图。
+   - 无需启动星际2即可在 Mac 上模拟九种对局的时间轴、1x/2x/4x 变速调试语音播报、上传截图或生成模拟游戏帧测试 AI 识图。
 
 ---
 
@@ -103,8 +113,8 @@ npm run dev
 
 推送到 `main`、`master` 或创建 `v*` 标签后，GitHub Actions 会运行检查点测试（Node.js 22 下执行 `npm test`）并分别构建两个平台的安装包。也可在 [Actions](https://github.com/mactive/sc2-coach/actions) 中手动运行。构建产物保留 30 天。
 
-- `sc2-protoss-coach-windows` 包含 NSIS 安装包、MSI 安装包和独立可执行文件。
-- `sc2-protoss-coach-macos-universal` 包含支持 Apple Silicon 与 Intel 的 DMG 和保留可执行权限的应用压缩包。当前使用本地临时签名，未经 Apple 公证。
+- `sc2-coach-windows` 包含 NSIS 安装包、MSI 安装包和独立可执行文件。
+- `sc2-coach-macos-universal` 包含支持 Apple Silicon 与 Intel 的 DMG 和保留可执行权限的应用压缩包。当前使用本地临时签名，未经 Apple 公证。
 
 在已安装 Rust 和 Xcode 命令行工具的 Mac 上，可以用以下命令生成通用安装包。
 
@@ -112,3 +122,9 @@ npm run dev
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 APPLE_SIGNING_IDENTITY=- npx tauri build --target universal-apple-darwin --bundles dmg,app
 ```
+
+## 维护云端预设
+
+在 `src/data/practice.ts` 和 `src/data/otherBuilds.ts` 维护运营目标。运行 `node scripts/export-cloud-seed.mjs` 生成 `cloudflare/seed/bundle-v2.json`，再运行 `npm test` 和 `npm run build`。发布前核对线上版本，避免覆盖其他维护者刚发布的预设。
+
+新版 Worker 用 KV 的 `bundle:v2` 保存整个快照。桌面端通过 `GET /api/v2/bundle` 拉取，通过需要管理令牌的 `PUT /api/v2/bundle` 发布。旧版继续使用 `/api/bundle` 和三个 v1 键。新版连接仅有 v1 的端点时可回退读取，并保留本机运营目标以及人族、虫族战术。

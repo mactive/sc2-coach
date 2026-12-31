@@ -1,9 +1,11 @@
+import { PracticePanel } from './PracticePanel';
+import { matchups, raceOf, RACES } from '../data/races';
+import { validateBuilds } from '../data/validateBuilds';
 import React, { useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  CloudDownload,
   Copy,
   Download,
   Plus,
@@ -23,7 +25,7 @@ import {
   EnemyTimingThreat,
   KeyUpgradeItem,
   MacroLoop,
-  Matchup,
+  Matchup, Race,
   StepCategory,
 } from '../types/coach';
 import { CheckpointIcon } from './CheckpointIcon';
@@ -32,17 +34,20 @@ import { voiceService } from '../services/voiceService';
 import { formatGameTime, generateId, parseTimeInput } from '../utils/time';
 
 interface BuildEditorProps {
+  race: Race;
+  now: number;
+  onSeek: (sec: number) => void;
+  completed: Record<string, boolean>;
+  onToggle: (key: string) => void;
   builds: BuildOrder[];
   activeBuildId: string;
   settings: CoachSettings;
-  cloudSyncing?: boolean;
   onSelectBuild: (id: string) => void;
   onUpdateBuilds: (next: BuildOrder[]) => void;
   onResetDefaults: () => void;
-  onPullFromCloud?: () => void;
 }
 
-type EditorSubTab = 'steps' | 'macro' | 'threats' | 'upgrades';
+type EditorSubTab = 'practice' | 'steps' | 'macro' | 'threats' | 'upgrades';
 
 const CATEGORIES: { value: StepCategory; label: string }[] = [
   { value: 'build', label: '建筑' },
@@ -54,17 +59,15 @@ const CATEGORIES: { value: StepCategory; label: string }[] = [
 ];
 
 export const BuildEditor: React.FC<BuildEditorProps> = ({
-  builds,
+  builds, race, now, onSeek, completed, onToggle,
   activeBuildId,
   settings,
-  cloudSyncing = false,
   onSelectBuild,
   onUpdateBuilds,
   onResetDefaults,
-  onPullFromCloud,
 }) => {
-  const [subTab, setSubTab] = useState<EditorSubTab>('steps');
-  const [matchupFilter, setMatchupFilter] = useState<'ALL' | Matchup>('ALL');
+  const [subTab, setSubTab] = useState<EditorSubTab>('practice');
+  const [matchupFilter, setMatchupFilter] = useState<'ALL' | Matchup>(() => builds.find(b => b.id === activeBuildId)?.matchup ?? 'ALL');
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -74,13 +77,12 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
       ? builds
       : builds.filter((b) => b.matchup === matchupFilter);
 
-  const matchupCounts = {
-    ALL: builds.length,
-    PvT: builds.filter((b) => b.matchup === 'PvT').length,
-    PvZ: builds.filter((b) => b.matchup === 'PvZ').length,
-    PvP: builds.filter((b) => b.matchup === 'PvP').length,
-    Custom: builds.filter((b) => b.matchup === 'Custom').length,
-  };
+  React.useEffect(() => {
+    if (matchupFilter !== 'ALL' && activeBuild && activeBuild.matchup !== matchupFilter) {
+      setMatchupFilter(activeBuild.matchup);
+    }
+  }, [activeBuild?.matchup, matchupFilter]);
+  const filters: ('ALL'|Matchup)[] = ['ALL', ...matchups(race), 'Custom'];
 
   const handleSetDefaultForMatchup = () => {
     if (!activeBuild) return;
@@ -101,8 +103,9 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
   const handleCreateNewBuild = () => {
     const newBuild: BuildOrder = {
       id: generateId('build'),
-      name: '新建自定义神族战术',
-      matchup: 'PvT',
+      name: '自定义' + RACES[race].name + '战术',
+      race, matchup: matchupFilter === 'ALL' ? matchups(race)[0] : matchupFilter,
+      practiceTargets: [],
       difficulty: '标准天梯',
       summary: '在这里填写战术思路与核心衔接。',
       coreGoal: '例如：5:30 成型 60 农民 + 关键科技兵种',
@@ -111,10 +114,10 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
           id: generateId('step'),
           timeSec: 17,
           supply: 14,
-          title: '下第 1 号水晶 (Pylon)',
-          detail: '持续补农民并给基地星空加速。',
+          title: '补第一个' + RACES[race].supply,
+          detail: '持续补充' + RACES[race].worker + '，检查侦查路线。',
           category: 'build',
-          tts: '14人口下第一个水晶',
+          tts: '检查' + RACES[race].supply,
           advanceWarnSec: 5,
         },
       ],
@@ -131,14 +134,7 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
         },
       ],
       enemyThreats: [],
-      keyUpgrades: [
-        {
-          id: generateId('upg'),
-          name: '折跃门 (Warp Gate)',
-          targetSec: 135,
-          ttsReminder: '折跃门点了吗',
-        },
-      ],
+      keyUpgrades: [],
     };
     onUpdateBuilds([...builds, newBuild]);
     onSelectBuild(newBuild.id);
@@ -170,7 +166,7 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sc2-protoss-builds-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `sc2-coach-${race}-builds-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -188,12 +184,20 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
       const normalized = list.map((b) => ({
         ...b,
         id: b.id || generateId('build'),
+        matchup: b.matchup ?? 'Custom',
+        race: b.race ?? (b.matchup && b.matchup !== 'Custom' ? raceOf(b) : 'P'),
+        practiceEdited: b.practiceTargets !== undefined,
         macroLoops: Array.isArray(b.macroLoops) ? b.macroLoops : [],
         enemyThreats: Array.isArray(b.enemyThreats) ? b.enemyThreats : [],
         keyUpgrades: Array.isArray(b.keyUpgrades) ? b.keyUpgrades : [],
       }));
-      onUpdateBuilds(normalized);
-      onSelectBuild(normalized[0].id);
+      validateBuilds(normalized);
+      const incoming = normalized.filter(b => raceOf(b) === race);
+      if (!incoming.length) throw new Error('该文件没有' + RACES[race].name + '战术，请切换种族');
+      const merged = new Map(builds.map(b => [b.id,b]));
+      for (const b of incoming) merged.set(b.id,{ ...b, practiceTargets: b.practiceTargets ?? merged.get(b.id)?.practiceTargets });
+      onUpdateBuilds([...merged.values()]);
+      onSelectBuild(incoming[0].id);
       setImportError(null);
     } catch (err) {
       setImportError(err instanceof Error ? err.message : '导入 JSON 失败');
@@ -294,22 +298,27 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
   if (!activeBuild) return null;
 
   return (
-    <div className="h-full flex flex-col gap-3 overflow-hidden">
+    <div className="h-full flex flex-col gap-2 overflow-hidden">
       {/* Build Selector Row with Matchup Filter */}
       <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1 text-xs">
-            {(['ALL', 'PvT', 'PvZ', 'PvP', 'Custom'] as const).map((mf) => (
+            {filters.map((mf) => (
               <button
                 key={mf}
-                onClick={() => setMatchupFilter(mf)}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition border ${
+                onClick={() => {
+                  setMatchupFilter(mf);
+                  const first = builds.find(b => b.matchup === mf);
+                  if (first && activeBuild.matchup !== mf) onSelectBuild(first.id);
+                }}
+                disabled={mf !== 'ALL' && !builds.some(b => b.matchup === mf)}
+                className={`px-2 py-1 rounded-lg font-semibold transition border ${
                   matchupFilter === mf
                     ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
                     : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                {mf === 'ALL' ? '全部战术' : mf === 'Custom' ? '人机训练' : mf} ({matchupCounts[mf]})
+                {mf === 'ALL' ? '全部战术' : mf === 'Custom' ? '基础训练' : mf} ({mf === 'ALL' ? builds.length : builds.filter(b => b.matchup === mf).length})
               </button>
             ))}
           </div>
@@ -325,19 +334,8 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
               }`}
             >
               <Star className="w-3.5 h-3.5" />
-              {activeBuild.isDefaultForMatchup ? `${activeBuild.matchup} 默认` : '设为默认'}
+              {activeBuild.isDefaultForMatchup ? '已设默认' : '设为默认'}
             </button>
-            {onPullFromCloud && (
-              <button
-                onClick={onPullFromCloud}
-                disabled={cloudSyncing}
-                title={`从 ${settings.cloudSync.endpointUrl} 拉取线上最新预设战术`}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 disabled:opacity-50"
-              >
-                <CloudDownload className={`w-3.5 h-3.5 ${cloudSyncing ? 'animate-bounce' : ''}`} />
-                {cloudSyncing ? '同步中...' : '同步云端'}
-              </button>
-            )}
             <button
               onClick={handleCreateNewBuild}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200"
@@ -354,7 +352,7 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
             </button>
             <button
               onClick={handleExportJson}
-              title="导出全部战术 JSON"
+              title="导出当前种族战术 JSON"
               className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
             >
               <Download className="w-3.5 h-3.5" />
@@ -374,8 +372,8 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
               onChange={handleImportJson}
             />
             <button
-              onClick={onResetDefaults}
-              title="恢复内置全部 13 套神族战术"
+              onClick={() => { if (window.confirm('恢复当前种族的内置战术？本族自定义内容将被清除。')) onResetDefaults(); }}
+              title="恢复当前种族的内置战术"
               className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -392,7 +390,7 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 max-h-24 overflow-y-auto pr-1">
+        <div className="flex flex-wrap items-center gap-1.5 max-h-[72px] overflow-y-auto pr-1">
           {filteredBuilds.map((b) => (
             <button
               key={b.id}
@@ -404,7 +402,7 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
               }`}
             >
               <span className="px-1 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[10px]">
-                {b.matchup}
+                {b.matchup === 'Custom' ? '训练' : b.matchup}
               </span>
               {b.isDefaultForMatchup && (
                 <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
@@ -425,7 +423,7 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
       )}
 
       {/* Build Meta Header */}
-      <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
+      <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-2 grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
         <div className="md:col-span-5">
           <label className="text-[11px] text-slate-400 block mb-1">战术名称</label>
           <input
@@ -439,14 +437,12 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
           <select
             value={activeBuild.matchup}
             onChange={(e) =>
-              patchActiveBuild((b) => ({ ...b, matchup: e.target.value as Matchup }))
+              patchActiveBuild((b) => ({ ...b, race, matchup: e.target.value as Matchup, isDefaultForMatchup:false }))
             }
             className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white outline-none"
           >
-            <option value="PvT">PvT (神打人)</option>
-            <option value="PvZ">PvZ (神打虫)</option>
-            <option value="PvP">PvP (神内战)</option>
-            <option value="Custom">Custom (通用)</option>
+            {matchups(race).map(m => <option key={m} value={m}>{m}</option>)}
+            <option value="Custom">基础训练</option>
           </select>
         </div>
         <div className="md:col-span-5">
@@ -454,56 +450,61 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
           <input
             value={activeBuild.coreGoal}
             onChange={(e) => patchActiveBuild((b) => ({ ...b, coreGoal: e.target.value }))}
+            title={activeBuild.coreGoal}
             className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-amber-200 focus:border-cyan-400 outline-none"
           />
         </div>
       </div>
 
       {/* Sub-Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+      <div className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-1 gap-1">
         <div className="flex items-center gap-1.5 text-xs">
+          <button onClick={() => setSubTab('practice')}
+            className={'px-2 py-1.5 rounded-lg font-semibold ' + (subTab === 'practice' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50' : 'text-slate-400 hover:text-white')}>
+            运营目标 ({activeBuild.practiceTargets?.length ?? 0})
+          </button>
           <button
             onClick={() => setSubTab('steps')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition ${
+            className={`px-2 py-1.5 rounded-lg font-semibold transition ${
               subTab === 'steps'
                 ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            时间轴流程 ({activeBuild.steps.length})
+            时间轴 ({activeBuild.steps.length})
           </button>
           <button
             onClick={() => setSubTab('macro')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition inline-flex items-center gap-1 ${
+            className={`px-2 py-1.5 rounded-lg font-semibold transition inline-flex items-center gap-1 ${
               subTab === 'macro'
                 ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/50'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            补农/循环提醒 ({activeBuild.macroLoops.length})
+            循环 ({activeBuild.macroLoops.length})
           </button>
           <button
             onClick={() => setSubTab('threats')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition inline-flex items-center gap-1 ${
+            className={`px-2 py-1.5 rounded-lg font-semibold transition inline-flex items-center gap-1 ${
               subTab === 'threats'
                 ? 'bg-rose-500/20 text-rose-200 border border-rose-400/50'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <ShieldAlert className="w-3.5 h-3.5" />
-            敌方进攻预警 ({activeBuild.enemyThreats.length})
+            进攻预警 ({activeBuild.enemyThreats.length})
           </button>
           <button
             onClick={() => setSubTab('upgrades')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition inline-flex items-center gap-1 ${
+            className={`px-2 py-1.5 rounded-lg font-semibold transition inline-flex items-center gap-1 ${
               subTab === 'upgrades'
                 ? 'bg-purple-500/20 text-purple-200 border border-purple-400/50'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            关键升级防遗忘 ({activeBuild.keyUpgrades.length})
+            关键升级 ({activeBuild.keyUpgrades.length})
           </button>
         </div>
 
@@ -558,6 +559,11 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
 
       {/* Scrollable Editor Content */}
       <div className="flex-1 overflow-y-auto pr-1 space-y-2">
+        {subTab === 'practice' && (
+          <PracticePanel key={activeBuild.id} build={activeBuild} now={now} completed={completed}
+            onSeek={onSeek} onToggle={onToggle}
+            onChange={practiceTargets => patchActiveBuild(b => ({...b, practiceTargets, practiceEdited:true}))}/>
+        )}
         {subTab === 'steps' &&
           activeBuild.steps.map((step, idx) => (
             <div
@@ -896,7 +902,7 @@ export const BuildEditor: React.FC<BuildEditorProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-slate-400">神族标准应对方案</label>
+                  <label className="text-[10px] text-slate-400">推荐应对方案</label>
                   <input
                     value={threat.response}
                     onChange={(e) =>

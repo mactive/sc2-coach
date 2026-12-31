@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 echo ===================================================
-echo   SC2 Protoss Coach - Windows 一键开发运行脚本
+echo   SC2 Coach - Windows 一键开发运行脚本
 echo ===================================================
 
 where node >nul 2>nul

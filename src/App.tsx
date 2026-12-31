@@ -14,6 +14,7 @@ import {
   BuildOrder,
   CoachSettings,
   Matchup,
+  Race,
   Sc2GameState,
   SharedCoachState,
   VisionAnalysisResult,
@@ -22,7 +23,6 @@ import {
   loadActiveBuildId,
   loadBuilds,
   loadSettings,
-  resetBuildsToDefault,
   saveActiveBuildId,
   saveBuilds,
   saveSettings,
@@ -57,6 +57,11 @@ import { VisionCoachPanel } from './components/VisionCoachPanel';
 import { VoiceAndOverlaySettings } from './components/VoiceAndOverlaySettings';
 import { ReplayAnalyzerPanel } from './components/ReplayAnalyzerPanel';
 
+import { RacePicker } from './components/RacePicker';
+import { DEFAULT_BUILDS } from './data/defaultBuilds';
+import { firstBuild, RACES, raceOf, simulationRaces } from './data/races';
+import { describeTarget, practiceKey } from './data/practice';
+
 type MainTab = 'builds' | 'replay' | 'vision' | 'settings';
 
 const INITIAL_GAME_STATE: Sc2GameState = {
@@ -64,8 +69,8 @@ const INITIAL_GAME_STATE: Sc2GameState = {
   inGame: false,
   isReplay: false,
   displayTime: 0,
-  playerRace: 'Prot',
-  opponentRace: 'Terr',
+  playerRace: '',
+  opponentRace: '',
   detectedMatchup: null,
   playerName: '',
   opponentName: '',
@@ -111,7 +116,9 @@ function OverlayWindowApp() {
 
     // Also react to localStorage updates if windows share storage
     const onStorage = () => {
-      setBuilds(loadBuilds());
+      const latest = loadBuilds();
+      setBuilds(latest);
+      setShared(prev => ({ ...prev, activeBuildId: loadActiveBuildId(latest) }));
       setSettings(loadSettings());
     };
     window.addEventListener('storage', onStorage);
@@ -150,11 +157,12 @@ function OverlayWindowApp() {
   );
 }
 
-function StudioWindowApp() {
+function StudioWindowApp({race, onSwitch}: {race: Race; onSwitch: () => void}) {
   const [builds, setBuilds] = useState<BuildOrder[]>(() => loadBuilds());
   const [settings, setSettings] = useState<CoachSettings>(() => loadSettings());
   const [activeBuildId, setActiveBuildId] = useState<string>(() =>
-    loadActiveBuildId(loadBuilds())
+    firstBuild(builds, race, localStorage.getItem('sc2_coach_last_'+race)
+      ?? localStorage.getItem('sc2_coach_active_build_v1') ?? undefined).id
   );
   const [activeTab, setActiveTab] = useState<MainTab>('builds');
 
@@ -162,7 +170,7 @@ function StudioWindowApp() {
   const [gameState, setGameState] = useState<Sc2GameState>(INITIAL_GAME_STATE);
   const [simRunning, setSimRunning] = useState(false);
   const [simSpeed, setSimSpeed] = useState(1);
-  const [simMatchup, setSimMatchup] = useState<Matchup>('PvT');
+
 
   // Tracking & AI Coach State
   const [completedUpgrades, setCompletedUpgrades] = useState<Record<string, boolean>>({});
@@ -189,25 +197,42 @@ function StudioWindowApp() {
   const lastMatchSignatureRef = useRef<string>('');
   const prevTimeRef = useRef<number>(0);
 
-  const activeBuild = useMemo(
-    () => builds.find((b) => b.id === activeBuildId) ?? builds[0],
-    [builds, activeBuildId]
-  );
+  const raceBuilds = useMemo(() => builds.filter(b => raceOf(b) === race), [builds,race]);
+  const activeBuild = firstBuild(raceBuilds, race, activeBuildId);
+  const simMatchup = activeBuild.matchup;
+  const mounted = useRef(false);
+  const latestBuilds = useRef(builds);
+  const selected = useRef(activeBuildId);
 
   useEffect(() => {
+    mounted.current = true;
     document.body.className = 'studio-mode';
+    void setOverlayClickThrough(false);
+    return () => { mounted.current = false; voiceService.stop(); };
   }, []);
+  useEffect(() => {
+    selected.current = activeBuild.id;
+    saveActiveBuildId(activeBuild.id);
+    localStorage.setItem('sc2_coach_last_'+race, activeBuild.id);
+  }, [activeBuild.id, race]);
 
   // Persist & sync builds/settings to overlay window
   const handleUpdateBuilds = useCallback((next: BuildOrder[]) => {
+    latestBuilds.current = next;
     setBuilds(next);
     saveBuilds(next);
     void emitCrossWindowEvent(BUILD_SYNC_EVENT, next);
   }, []);
 
   const handleSelectBuild = useCallback((id: string) => {
+    if (selected.current === id) return;
+    selected.current = id;
     setActiveBuildId(id);
-    saveActiveBuildId(id);
+    setActiveMacroAlert(null);
+    setLatestVision(null);
+    setSimRunning(false);
+    setGameState(prev => prev.source === 'sc2-live' ? prev : INITIAL_GAME_STATE);
+    voiceService.stop();
     firedStepsRef.current.clear();
     firedThreatsRef.current.clear();
     firedUpgradesRef.current.clear();
@@ -231,11 +256,10 @@ function StudioWindowApp() {
       if (!silent) setCloudMessage(null);
       try {
         const bundle = await fetchCloudBundle(settings.cloudSync.endpointUrl);
-        const merged = mergeCloudBuilds(builds, bundle.builds, mode);
+        if (!mounted.current) return;
+        const merged = mergeCloudBuilds(latestBuilds.current, bundle.builds, mode);
         handleUpdateBuilds(merged);
-        if (!merged.some((b) => b.id === activeBuildId) && merged[0]) {
-          handleSelectBuild(merged[0].id);
-        }
+        handleSelectBuild(firstBuild(merged,race,selected.current).id);
         handleUpdateSettings((prev) => {
           const withConfig = applyCloudConfigToSettings(prev, bundle.cloudConfig);
           return {
@@ -265,8 +289,7 @@ function StudioWindowApp() {
       }
     },
     [
-      activeBuildId,
-      builds,
+      race,
       handleSelectBuild,
       handleUpdateBuilds,
       handleUpdateSettings,
@@ -356,22 +379,19 @@ function StudioWindowApp() {
   const autoSelectBuildForMatchup = useCallback(
     (matchup: Matchup) => {
       const target =
-        builds.find((b) => b.matchup === matchup && b.isDefaultForMatchup) ??
-        builds.find((b) => b.matchup === matchup);
-      if (target) {
-        setActiveBuildId(target.id);
-        saveActiveBuildId(target.id);
-      }
+        raceBuilds.find((b) => b.matchup === matchup && b.isDefaultForMatchup) ??
+        raceBuilds.find((b) => b.matchup === matchup);
+      if (target) handleSelectBuild(target.id);
     },
-    [builds]
+    [raceBuilds, handleSelectBuild]
   );
 
   // Poll official SC2 Client API (localhost:6119) every 500ms in Tauri
   const pollSc2Now = useCallback(async () => {
     if (!isTauriEnv()) return;
     try {
-      const live = await pollSc2ClientApi();
-      if (live && live.inGame) {
+      const live = await pollSc2ClientApi(RACES[race].client);
+      if (live && live.inGame && live.playerRace === RACES[race].client) {
         setSimRunning(false);
         setGameState(live);
 
@@ -383,13 +403,14 @@ function StudioWindowApp() {
             lastMatchSignatureRef.current = matchSig;
             if (
               settings.overlay.autoSwitchBuildOnMatchStart &&
-              live.detectedMatchup
+              simMatchup !== 'Custom' && live.detectedMatchup
             ) {
               autoSelectBuildForMatchup(live.detectedMatchup);
             }
           }
         }
       } else if (!simRunning) {
+        lastMatchSignatureRef.current = '';
         setGameState((prev) =>
           prev.source === 'sc2-live' ? INITIAL_GAME_STATE : prev
         );
@@ -398,7 +419,7 @@ function StudioWindowApp() {
       // SC2 not running
     }
   }, [
-    autoSelectBuildForMatchup,
+    race, simMatchup, autoSelectBuildForMatchup,
     clearTriggerMemory,
     settings.overlay.autoSwitchBuildOnMatchStart,
     simRunning,
@@ -420,12 +441,12 @@ function StudioWindowApp() {
         ...prev,
         source: 'simulator',
         inGame: true,
-        detectedMatchup: simMatchup,
+        ...simulationRaces(race, simMatchup),
         displayTime: prev.displayTime + 0.5 * simSpeed,
       }));
     }, 500);
     return () => window.clearInterval(interval);
-  }, [simRunning, simSpeed, simMatchup]);
+  }, [simRunning, simSpeed, simMatchup, race]);
 
   // Core Coaching Engine: Trigger Build Steps, Macro Loops, Enemy Threats & Upgrade Nags
   useEffect(() => {
@@ -471,7 +492,8 @@ function StudioWindowApp() {
       }
     }
 
-    // 3. Recurring Macro Loops (Probe / Chrono / Pylon)
+    // 3. Recurring macro loops and practice checks
+    const nearCheck = activeBuild.practiceTargets?.some(t => Math.abs(t.timeSec - now) < 4);
     for (const loop of activeBuild.macroLoops) {
       if (!loop.enabled || loop.intervalSec < 8) continue;
       if (now >= loop.startSec && now <= loop.endSec) {
@@ -485,11 +507,20 @@ function StudioWindowApp() {
               text: loop.badgeText || loop.name,
               triggeredAt: Date.now(),
             });
-            if (settings.voice.speakMacroLoops) {
+            if (settings.voice.speakMacroLoops && !nearCheck) {
               voiceService.speak(loop.tts || loop.name, settings.voice, 'normal');
             }
           }
         }
+      }
+    }
+
+    for (const row of activeBuild.practiceTargets ?? []) {
+      const id = practiceKey(activeBuild,row);
+      if (now < row.timeSec || now > row.timeSec + 2 || firedStepsRef.current.has(id)) continue;
+      firedStepsRef.current.add(id);
+      if (!completedUpgrades[id] && settings.voice.speakMacroLoops) {
+        voiceService.speak('运营自查，' + describeTarget(activeBuild,row), settings.voice, 'normal');
       }
     }
 
@@ -521,6 +552,7 @@ function StudioWindowApp() {
           gameTimeSec: gameState.displayTime,
           build: activeBuild,
         });
+        if (!mounted.current || selected.current !== activeBuild.id) return;
         setLatestVision(result);
         if (settings.voice.speakVisionAdvice && result.immediateAdvice) {
           voiceService.speak(result.immediateAdvice, settings.voice, 'urgent');
@@ -549,10 +581,10 @@ function StudioWindowApp() {
   const handleAnalyzeSimulatedFrame = useCallback(async () => {
     const mockImg = generateMockSc2Screenshot(
       gameState.displayTime || 255,
-      activeBuild?.matchup ?? 'PvT'
+      simMatchup, race
     );
     await runVisionWithImage(mockImg);
-  }, [activeBuild?.matchup, gameState.displayTime, runVisionWithImage]);
+  }, [race, simMatchup, gameState.displayTime, runVisionWithImage]);
 
   // Optional auto-analyze timer during active match
   useEffect(() => {
@@ -574,6 +606,12 @@ function StudioWindowApp() {
     visionLoading,
   ]);
 
+  const toggleTimer = useCallback(() => {
+    if (gameState.source === 'sc2-live') return;
+    setGameState(prev => ({ ...prev, source: 'simulator', inGame: true, ...simulationRaces(race, simMatchup) }));
+    setSimRunning(running => !running);
+  }, [gameState.source,race,simMatchup]);
+
   const handleToggleOverlayLock = useCallback(async () => {
     const next = !isOverlayLocked;
     setIsOverlayLocked(next);
@@ -586,7 +624,7 @@ function StudioWindowApp() {
 
     void listenCrossWindowEvent<string>('coach://hotkey', (action) => {
       if (action === 'toggle_timer') {
-        setSimRunning((r) => !r);
+        toggleTimer();
       } else if (action === 'analyze_screen') {
         void handleAnalyzeLiveScreen();
       }
@@ -605,7 +643,7 @@ function StudioWindowApp() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'F7') {
         e.preventDefault();
-        setSimRunning((r) => !r);
+        toggleTimer();
       } else if (e.key === 'F8') {
         e.preventDefault();
         void handleToggleOverlayLock();
@@ -624,18 +662,18 @@ function StudioWindowApp() {
       window.removeEventListener('keydown', onKeyDown);
       unsubs.forEach((fn) => fn());
     };
-  }, [handleAnalyzeLiveScreen, handleAnalyzeSimulatedFrame, handleToggleOverlayLock]);
+  }, [handleAnalyzeLiveScreen, handleAnalyzeSimulatedFrame, handleToggleOverlayLock, toggleTimer]);
 
-  const handleChangeSimMatchup = (m: Matchup) => {
-    setSimMatchup(m);
-    autoSelectBuildForMatchup(m);
-    clearTriggerMemory();
-    setCompletedUpgrades({});
-    setGameState((prev) => ({
-      ...prev,
-      detectedMatchup: m,
-      opponentRace: m === 'PvT' ? 'Terr' : m === 'PvZ' ? 'Zerg' : 'Prot',
-    }));
+  const seek = (sec: number) => {
+    if (gameState.source === 'sc2-live') return;
+    voiceService.stop();
+    setActiveMacroAlert(null);
+    setGameState({ ...INITIAL_GAME_STATE, source: 'simulator', inGame: true, ...simulationRaces(race, simMatchup), displayTime: sec });
+  };
+  const updateRaceBuilds = (next: BuildOrder[]) => {
+    const others = latestBuilds.current.filter(b => raceOf(b) !== race);
+    if (others.some(other => next.some(b => b.id === other.id))) throw new Error('编号与其他种族战术冲突');
+    handleUpdateBuilds([...next, ...others]);
   };
 
   return (
@@ -646,17 +684,10 @@ function StudioWindowApp() {
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-cyan-400 flex items-center justify-center text-slate-950 font-black shadow-lg">
             <Shield className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="text-sm font-extrabold tracking-wide text-white flex items-center gap-2">
-              SC2 PROTOSS COACH
-              <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-mono">
-                Tauri v2 · Windows / macOS
-              </span>
-            </h1>
-            <p className="text-[11px] text-slate-400">
-              星际2神族实时战术悬浮教练 · PvT / PvZ / PvP 语音提示 + 多模态大模型看图辨战术
-            </p>
-          </div>
+          <h1 className="text-base font-bold text-white whitespace-nowrap">SC2 Coach</h1>
+          <button className="text-xs font-semibold bg-sky-500/10 text-sky-200 border border-sky-500/30 hover:bg-sky-500/20 rounded-lg px-3 py-2 whitespace-nowrap" onClick={onSwitch}>
+            {RACES[race].name} · 切换种族
+          </button>
         </div>
 
         {/* Navigation Tabs */}
@@ -670,7 +701,7 @@ function StudioWindowApp() {
             }`}
           >
             <LayoutList className="w-3.5 h-3.5" />
-            战术编排 ({builds.length}套)
+            战术编排 ({raceBuilds.length})
           </button>
           <button
             onClick={() => setActiveTab('replay')}
@@ -752,29 +783,23 @@ function StudioWindowApp() {
         </div>
       </header>
 
+      {cloudMessage && activeTab !== 'settings' && (
+        <button onClick={() => setCloudMessage(null)} className={'mx-3 mt-2 rounded-md p-2 text-xs ' +
+          (cloudMessage.type === 'ok' ? 'bg-emerald-900 text-emerald-100' : 'bg-rose-950 text-rose-100')}>
+          {cloudMessage.text}　×
+        </button>
+      )}
       {/* Main Content Split: Left Workspace + Right Live HUD Preview */}
       <div className="flex-1 flex overflow-hidden p-3 gap-3">
         {/* Left Studio Area */}
         <main className="flex-1 flex flex-col gap-3 min-w-0 overflow-hidden">
           <SimulatorBar
+            build={activeBuild} race={race}
             gameState={gameState}
             simRunning={simRunning}
             simSpeed={simSpeed}
             simMatchup={simMatchup}
-            onToggleSimRun={() => {
-              setSimRunning((r) => {
-                const next = !r;
-                if (next && gameState.source !== 'simulator') {
-                  setGameState((prev) => ({
-                    ...prev,
-                    source: 'simulator',
-                    inGame: true,
-                    detectedMatchup: simMatchup,
-                  }));
-                }
-                return next;
-              });
-            }}
+            onToggleSimRun={toggleTimer}
             onResetSim={() => {
               setSimRunning(false);
               clearTriggerMemory();
@@ -785,45 +810,35 @@ function StudioWindowApp() {
                 ...INITIAL_GAME_STATE,
                 source: 'simulator',
                 inGame: true,
-                detectedMatchup: simMatchup,
+                ...simulationRaces(race, simMatchup),
                 displayTime: 0,
               });
             }}
-            onSeekSim={(sec) => {
-              setGameState((prev) => ({
-                ...prev,
-                source: 'simulator',
-                inGame: true,
-                detectedMatchup: simMatchup,
-                displayTime: sec,
-              }));
-            }}
+            onSeekSim={seek}
             onChangeSimSpeed={setSimSpeed}
-            onChangeSimMatchup={handleChangeSimMatchup}
+            onChangeSimMatchup={autoSelectBuildForMatchup}
             onStartLivePolling={() => void pollSc2Now()}
           />
 
           <div className="flex-1 min-h-0 overflow-hidden">
             {activeTab === 'builds' && (
               <BuildEditor
-                builds={builds}
+                builds={raceBuilds} race={race} now={gameState.displayTime} onSeek={seek}
+                completed={completedUpgrades} onToggle={id => setCompletedUpgrades(prev => ({...prev,[id]: !prev[id]}))}
                 activeBuildId={activeBuild?.id ?? ''}
                 settings={settings}
-                cloudSyncing={cloudSyncing}
                 onSelectBuild={handleSelectBuild}
-                onUpdateBuilds={handleUpdateBuilds}
-                onPullFromCloud={() => void handlePullFromCloud('merge', false)}
+                onUpdateBuilds={updateRaceBuilds}
                 onResetDefaults={() => {
-                  const defaults = resetBuildsToDefault();
-                  setBuilds(defaults);
-                  handleSelectBuild(defaults[0].id);
-                  void emitCrossWindowEvent(BUILD_SYNC_EVENT, defaults);
+                  const defaults = DEFAULT_BUILDS.filter(b => raceOf(b) === race);
+                  updateRaceBuilds(defaults);
+                  handleSelectBuild(firstBuild(defaults,race).id);
                 }}
               />
             )}
 
             {activeTab === 'replay' && (
-              <ReplayAnalyzerPanel settings={settings} />
+              <ReplayAnalyzerPanel race={race} settings={settings} />
             )}
 
             {activeTab === 'vision' && (
@@ -886,7 +901,7 @@ function StudioWindowApp() {
         </main>
 
         {/* Right Live HUD Preview Column */}
-        <aside className="w-[370px] shrink-0 flex flex-col gap-2 overflow-hidden">
+        <aside className="w-[32vw] max-w-[370px] shrink-0 flex flex-col gap-2 overflow-hidden">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-bold text-slate-300 tracking-wide">
               游戏内 HUD 悬浮窗实时预览
@@ -926,5 +941,15 @@ function StudioWindowApp() {
 export default function App() {
   const isOverlayRoute =
     typeof window !== 'undefined' && window.location.hash === '#overlay';
-  return isOverlayRoute ? <OverlayWindowApp /> : <StudioWindowApp />;
+  const [race, setRace] = useState<Race | null>(null);
+  if (isOverlayRoute) return <OverlayWindowApp />;
+  if (!race) return <RacePicker onChoose={next => {
+    localStorage.setItem('sc2_coach_last_race', next);
+    setRace(next);
+    void showOverlayWindow(true);
+  }}/>;
+  return <StudioWindowApp race={race} onSwitch={() => {
+    void showOverlayWindow(false);
+    setRace(null);
+  }}/>;
 }

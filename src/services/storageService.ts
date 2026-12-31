@@ -1,5 +1,6 @@
-import { DEFAULT_PROTOSS_BUILDS, DEFAULT_SETTINGS } from '../data/defaultBuilds';
-import { BuildOrder, CoachSettings } from '../types/coach';
+import { DEFAULT_BUILDS, DEFAULT_SETTINGS } from '../data/defaultBuilds.ts';
+import { validateBuilds } from '../data/validateBuilds.ts';
+import type { BuildOrder, CoachSettings } from '../types/coach';
 
 const BUILDS_KEY = 'sc2_coach_builds_v1';
 const SETTINGS_KEY = 'sc2_coach_settings_v1';
@@ -8,32 +9,26 @@ const ACTIVE_BUILD_KEY = 'sc2_coach_active_build_v1';
 export function loadBuilds(): BuildOrder[] {
   try {
     const raw = localStorage.getItem(BUILDS_KEY);
-    if (!raw) return DEFAULT_PROTOSS_BUILDS;
+    if (!raw) return DEFAULT_BUILDS;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      // Auto-merge newly added built-in builds so upgrades preserve user edits while adding new presets
-      const existingIds = new Set(parsed.map((b: BuildOrder) => b.id));
-      const newPresets = DEFAULT_PROTOSS_BUILDS.filter((b) => !existingIds.has(b.id));
-      if (newPresets.length > 0) {
-        const merged = [...parsed, ...newPresets];
-        saveBuilds(merged);
-        return merged;
+      validateBuilds(parsed);
+      const saved = new Map<string, BuildOrder>(parsed.map((b: BuildOrder) => [b.id, b]));
+      for (const preset of DEFAULT_BUILDS) {
+        const old = saved.get(preset.id);
+        if (!old) saved.set(preset.id, preset);
+        else if (!old.practiceTargets) saved.set(preset.id, { ...old, practiceTargets: preset.practiceTargets });
       }
-      return parsed;
+      return [...saved.values()];
     }
   } catch {
     // Fallback to defaults
   }
-  return DEFAULT_PROTOSS_BUILDS;
+  return DEFAULT_BUILDS;
 }
 
 export function saveBuilds(builds: BuildOrder[]): void {
   localStorage.setItem(BUILDS_KEY, JSON.stringify(builds));
-}
-
-export function resetBuildsToDefault(): BuildOrder[] {
-  saveBuilds(DEFAULT_PROTOSS_BUILDS);
-  return DEFAULT_PROTOSS_BUILDS;
 }
 
 export function loadSettings(): CoachSettings {
@@ -41,6 +36,9 @@ export function loadSettings(): CoachSettings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw);
+    if (parsed.vision?.customPrompt?.startsWith('你是星际争霸2 (StarCraft II: LotV) 宗师级神族 (Protoss) 实时战术教练。')) {
+      parsed.vision.customPrompt = DEFAULT_SETTINGS.vision.customPrompt;
+    }
     return {
       voice: { ...DEFAULT_SETTINGS.voice, ...(parsed.voice || {}) },
       overlay: { ...DEFAULT_SETTINGS.overlay, ...(parsed.overlay || {}) },

@@ -1,3 +1,4 @@
+import type { Matchup } from './coach';
 export interface ReplayFileItem {
   name: string;
   path: string;
@@ -84,7 +85,7 @@ export interface ReplayAnalysisReport {
   players: ReplayPlayerInfo[];
   focusPlayerId: number;
   opponentPlayerId: number | null;
-  matchup: 'PvT' | 'PvZ' | 'PvP' | 'Other';
+  matchup: Exclude<Matchup, 'Custom'> | 'Other';
 
   // Curves
   playerStats: ReplayStatPoint[];

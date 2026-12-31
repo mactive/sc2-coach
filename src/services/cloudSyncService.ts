@@ -1,4 +1,6 @@
-import {
+import { validateBuilds } from '../data/validateBuilds.ts';
+import { raceOf } from '../data/races.ts';
+import type {
   BuildOrder,
   CloudBundleResponse,
   CloudPresetConfig,
@@ -11,11 +13,14 @@ function normalizeEndpoint(endpointUrl: string): string {
 
 export async function fetchCloudBundle(endpointUrl: string): Promise<CloudBundleResponse> {
   const base = normalizeEndpoint(endpointUrl);
-  const resp = await fetch(`${base}/api/bundle`, {
+  const get = (path: string) => fetch(base + path, {
+    signal: AbortSignal.timeout(12000),
     method: 'GET',
     headers: { Accept: 'application/json' },
     cache: 'no-store',
   });
+  let resp = await get('/api/v2/bundle');
+  if (resp.status === 404) resp = await get('/api/bundle');
 
   if (!resp.ok) {
     const text = await resp.text().catch(() => '');
@@ -26,6 +31,7 @@ export async function fetchCloudBundle(endpointUrl: string): Promise<CloudBundle
   if (!Array.isArray(data.builds)) {
     throw new Error('云端返回数据格式异常（缺少 builds 数组）');
   }
+  validateBuilds(data.builds);
   return data;
 }
 
@@ -62,14 +68,14 @@ export async function pushCloudBundle(params: {
     },
   };
 
-  const resp = await fetch(`${base}/api/bundle`, {
+  const resp = await fetch(`${base}/api/v2/bundle`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${adminToken.trim()}`,
     },
     body: JSON.stringify({
-      builds,
+      builds: builds.map(({ practiceEdited: _, ...build }) => build),
       cloudConfig: safeCloudConfig,
     }),
   });
@@ -96,13 +102,20 @@ export function mergeCloudBuilds(
   cloudBuilds: BuildOrder[],
   mode: 'merge' | 'overwrite' = 'merge'
 ): BuildOrder[] {
-  if (mode === 'overwrite') {
-    return cloudBuilds;
-  }
-
-  const cloudIds = new Set(cloudBuilds.map((b) => b.id));
-  const localCustomOnly = localBuilds.filter((b) => !cloudIds.has(b.id));
-  return [...cloudBuilds, ...localCustomOnly];
+  validateBuilds(cloudBuilds);
+  const local = new Map(localBuilds.map(b => [b.id, b]));
+  const races = new Set(cloudBuilds.map(raceOf));
+  const merged = cloudBuilds.map(({ practiceEdited: _, ...b }) => {
+    const prior = local.get(b.id);
+    local.delete(b.id);
+    if (prior && raceOf(prior) !== raceOf(b)) throw new Error('云端编号与本地其他种族战术冲突');
+    if (prior && (!b.practiceTargets || (mode === 'merge' && prior.practiceEdited))) {
+      return { ...b, practiceTargets: prior.practiceTargets, practiceEdited: prior.practiceEdited };
+    }
+    return b;
+  });
+  // A legacy, Protoss-only endpoint cannot replace Terran or Zerg libraries.
+  return [...merged, ...[...local.values()].filter(b => mode === 'merge' || !races.has(raceOf(b)))];
 }
 
 /**
@@ -127,6 +140,8 @@ export function applyCloudConfigToSettings(
     vision: {
       ...prev.vision,
       ...(cloudConfig.vision || {}),
+      customPrompt: cloudConfig.vision?.customPrompt?.includes('宗师级神族 (Protoss)') ? prev.vision.customPrompt
+        : cloudConfig.vision?.customPrompt ?? prev.vision.customPrompt,
       // Preserve user's personal API key always
       apiKey: prev.vision.apiKey,
     },

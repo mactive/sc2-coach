@@ -154,6 +154,16 @@ const glyphs: Record<CheckpointIconName, ReactElement> = {
     <path fill={ice} d="M2 11 9 8 10 20ZM10 8 19 2 22 8 15 27ZM30 13 24 14 18 26Z" />
     <path fill={light} d="M10 8 19 2 14 12Z" />
   </>,
+  depot: <><path fill={blue} d="M3 11 10 4H22L29 11V27H3Z"/><path fill={light} d="M7 11H25V15H7ZM11 19H21V27H11Z"/></>,
+  factory: <><path fill={ice} d="M2 28V14L11 8V14L20 8V14H23V4H28V28Z"/><path stroke={ink} strokeWidth="4" d="M6 21H11M14 21H19M22 21H26"/></>,
+  starport: <><path fill={blue} d="M2 23 5 14 12 12 16 2 20 12 27 14 30 23 19 20 20 28H12L13 20Z"/><path fill={light} d="M16 4 19 17 16 22 13 17Z"/></>,
+  orbital: <><circle cx="16" cy="16" r="10" fill={blue}/><ellipse cx="16" cy="16" rx="16" ry="6" transform="rotate(-35 16 16)" stroke={light} strokeWidth="2" fill="none"/><circle cx="25" cy="5" r="3" fill={gold}/></>,
+  hatch: <><path fill={violet} d="M2 25Q2 9 12 6L16 13 20 6Q30 9 30 25L22 21 16 29 10 21Z"/><circle cx="16" cy="19" r="5" fill={ink}/></>,
+  pool: <><ellipse cx="16" cy="20" rx="14" ry="9" fill={violet}/><ellipse cx="16" cy="18" rx="10" ry="6" fill="#79e898"/><path fill={light} d="M3 6 11 17 6 16ZM29 6 21 17 26 16Z"/></>,
+  tech: <><path fill={violet} d="M2 25 9 11 13 16 16 2 19 16 23 11 30 25 16 29Z"/><path fill={light} d="M16 12 19 22 16 26 13 22Z"/></>,
+  stim: <g transform="rotate(40 16 16)"><path d="M10 3H22M16 3V8M8 8H24M16 22V31" stroke={light} strokeWidth="2"/><path fill="#fb7185" stroke={ice} strokeWidth="2" d="M11 8H21V22H11Z"/></g>,
+  speed: <path fill={violet} d="M2 5H10L19 16 10 27H2L11 16ZM14 5H22L31 16 22 27H14L23 16Z"/>,
+  lair: <><path fill={violet} d="M3 4 11 15 16 3 21 15 29 4 26 23 16 30 6 23Z"/><path fill={ink} d="M16 13 21 20 16 26 11 20Z"/></>,
   research: <>
     <path fill={violet} d="M16 2 29 16 16 30 3 16Z" /><path fill={ink} d="M16 7 24 16 16 25 8 16Z" />
     <path fill={light} d="M16 9 18 14 22 16 18 18 16 23 14 18 10 16 14 14Z" />

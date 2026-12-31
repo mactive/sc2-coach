@@ -1,18 +1,20 @@
 import type { BuildOrder, CoachSettings } from '../types/coach';
+import { OTHER_BUILDS } from './otherBuilds.ts';
+import { protossTargets } from './practice.ts';
 import { EXTRA_PROTOSS_BUILDS } from './extraBuilds.ts';
 
-export const DEFAULT_VISION_PROMPT = `你是星际争霸2 (StarCraft II: LotV) 宗师级神族 (Protoss) 实时战术教练。
+export const DEFAULT_VISION_PROMPT = `你是星际争霸2 (StarCraft II: LotV) 三族实时战术教练，按当前玩家种族给建议。
 请仔细分析这张游戏画面截图（结合我提供的当前游戏时间与正在执行的战术）：
 1. 读取右上角人口(Supply)、晶体矿(Minerals)、高能瓦斯(Vespene)与空闲农民图标，判断是否卡人口、卡钱或漏补农民。
 2. 观察主画面与左下角小地图：如果画面中看到对手建筑/部队，推断对手战术路线（如人族两船兵兴奋剂/机械化/地雷空投、虫族狗毒爆/蟑螂一波/三矿纯运营、神族野BG/隐刀/先知/双VR等）并估算对手的关键进攻时间点。
-3. 结合当前时间和我的战术，指出我现在最容易遗漏的动作（如忘记侦查、忘记补农民、忘记点折跃门/攻防、二矿缺少电池等）。
+3. 结合当前时间和我的战术，指出我现在最容易遗漏的动作（如忘记侦查、忘记补农民、忘记升级科技、二矿缺少防守等）。
 
 必须只返回严格合法的 JSON（不要包含 markdown 代码块以外的多余说明），格式如下：
 {
   "supplyStatus": "例如：正常 (38/46) 或 ⚠️ 即将卡人口 (44/46)",
-  "resourceWarning": "例如：晶体矿偏高 (750)，立刻补BG/下三矿 或 资源健康",
+  "resourceWarning": "例如：晶体矿偏高 (750)，检查产能和扩张 或 资源健康",
   "workerStatus": "例如：主矿有空闲农民 / 请继续不停补农民至66个",
-  "enemyStrategyGuess": "例如：人族双倍兴奋剂两船兵 Timing（或：暂无敌方视野，建议立刻派幻象/OB侦查）",
+  "enemyStrategyGuess": "例如：人族双倍兴奋剂两船兵 Timing（或：暂无敌方视野，建议立刻补侦查）",
   "predictedAttackTiming": "例如：04:50 - 05:20（若无敌方信息则给出该对局常规警戒时间）",
   "missingActions": ["动作1", "动作2"],
   "immediateAdvice": "给玩家的一句话语音指令，简短有力，不超过28个汉字",
@@ -806,4 +808,6 @@ export const CORE_PROTOSS_BUILDS: BuildOrder[] = [
 export const DEFAULT_PROTOSS_BUILDS: BuildOrder[] = [
   ...CORE_PROTOSS_BUILDS,
   ...EXTRA_PROTOSS_BUILDS,
-];
+].map(build => ({ ...build, race: 'P' as const, practiceTargets: protossTargets(build.id) }));
+
+export const DEFAULT_BUILDS = [...DEFAULT_PROTOSS_BUILDS, ...OTHER_BUILDS];

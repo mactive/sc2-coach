@@ -12,8 +12,8 @@ use vision_proxy::{TextLlmPayload, VisionProxyPayload};
 struct OverlayLockState(AtomicBool);
 
 #[tauri::command]
-async fn poll_sc2_client_api() -> Option<Sc2GameState> {
-    sc2_api::fetch_sc2_state().await
+async fn poll_sc2_client_api(preferred_race: String) -> Option<Sc2GameState> {
+    sc2_api::fetch_sc2_state(&preferred_race).await
 }
 
 #[tauri::command]
@@ -196,5 +196,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running SC2 Protoss Coach");
+        .expect("error while running SC2 Coach");
 }

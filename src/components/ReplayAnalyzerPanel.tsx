@@ -1,3 +1,5 @@
+import { RACES } from '../data/races';
+import type { Race } from '../types/coach';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -33,6 +35,7 @@ import {
 import { formatGameTime } from '../utils/time';
 
 interface ReplayAnalyzerPanelProps {
+  race: Race;
   settings: CoachSettings;
 }
 
@@ -156,7 +159,7 @@ function SimpleDualLineChart({
   );
 }
 
-export const ReplayAnalyzerPanel: React.FC<ReplayAnalyzerPanelProps> = ({ settings }) => {
+export const ReplayAnalyzerPanel: React.FC<ReplayAnalyzerPanelProps> = ({ settings, race }) => {
   const [recentFiles, setRecentFiles] = useState<ReplayFileItem[]>([]);
   const [scanning, setScanning] = useState(false);
   const [rawReplay, setRawReplay] = useState<ParsedReplayRaw | null>(null);
@@ -193,13 +196,13 @@ export const ReplayAnalyzerPanel: React.FC<ReplayAnalyzerPanelProps> = ({ settin
     setAiError(null);
     try {
       const parsed = parseSc2Replay(buffer, fileName);
-      const nextReport = buildReplayReport(parsed);
+      const nextReport = buildReplayReport(parsed, undefined, RACES[race].english);
       setRawReplay(parsed);
       setReport(nextReport);
     } catch (err) {
       setParseError(err instanceof Error ? err.message : '解析录像失败');
     }
-  }, []);
+  }, [race]);
 
   const handleOpenLocalReplay = async (item: ReplayFileItem) => {
     try {
@@ -267,7 +270,7 @@ export const ReplayAnalyzerPanel: React.FC<ReplayAnalyzerPanelProps> = ({ settin
             </div>
             <div>
               <div className="text-sm font-bold text-white">
-                .SC2Replay 录像复盘分析器（2026 神族基准自动体检）
+                .SC2Replay 录像复盘分析器（优先分析{RACES[race].name}玩家）
               </div>
               <div className="text-[11px] text-slate-400">
                 拖入任意星际2录像文件，自动拆解 2/3/4 矿时间、卡人口、断农空窗、余矿、对手战术与 AI 宗师复盘
@@ -542,7 +545,7 @@ export const ReplayAnalyzerPanel: React.FC<ReplayAnalyzerPanelProps> = ({ settin
           <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
             <div className="font-bold text-white flex items-center gap-1.5 text-sm">
               <Award className="w-4 h-4 text-amber-400" />
-              自动运营体检诊断（对照 2026 神族基准）
+              自动运营体检诊断（按所选玩家种族评估）
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {report.issues.map((iss, i) => (

@@ -1908,7 +1908,7 @@ export const EXTRA_PROTOSS_BUILDS: BuildOrder[] = [
   // =========================================================================
   {
     id: 'drill-macro-5min-2base',
-    name: '【人机基本功训练①】5分钟两矿50农 · 0卡人口节奏打卡',
+    name: '5分钟两矿50农 · 不卡人口',
     matchup: 'Custom',
     difficulty: '入门',
     summary:
@@ -2003,7 +2003,7 @@ export const EXTRA_PROTOSS_BUILDS: BuildOrder[] = [
       {
         id: 'drill5-9',
         timeSec: 210,
-        supply: 38,
+        supply: 39,
         title: '下科技升级（闪烁或冲锋）+ VR 造第 1 个 OB 飞对面侦查',
         detail: '养成 3:30 必出 OB/先知侦查对手二本科技的习惯，同时补 1 个护盾电池。',
         category: 'scout',
@@ -2024,7 +2024,7 @@ export const EXTRA_PROTOSS_BUILDS: BuildOrder[] = [
       {
         id: 'drill5-11',
         timeSec: 270,
-        supply: 55,
+        supply: 54,
         title: 'BF 点 +1 攻/防 + 二矿气矿补齐 + 刷一轮兵不卡钱',
         detail: '练习按 W 刷兵后顺手按 4-E-E 补双基地农民、再切回部队看小地图！',
         category: 'upgrade',
@@ -2034,7 +2034,7 @@ export const EXTRA_PROTOSS_BUILDS: BuildOrder[] = [
       {
         id: 'drill5-12',
         timeSec: 300,
-        supply: 66,
+        supply: 70,
         title: '🏆 5:00 终极成绩验收：农民 ≥ 48？总人口 ≥ 70？余钱 < 300？',
         detail: '如果 5:00 农民达到 48~52、三矿已落地、0 卡人口、晶体矿不超 300，恭喜你通过入门基本功测试！可以进入「训练②：8分钟150人口打卡」。',
         category: 'timing',
@@ -2079,12 +2079,12 @@ export const EXTRA_PROTOSS_BUILDS: BuildOrder[] = [
   // =========================================================================
   {
     id: 'drill-macro-8min-150supply',
-    name: '【人机基本功训练②】8分钟 150 人口三矿暴兵 · 不卡钱进阶打卡',
+    name: '8分钟三矿暴兵 · 突破150人口',
     matchup: 'Custom',
     difficulty: '标准天梯',
     summary:
       '打通中盘暴兵与花钱能力的核心训练！很多玩家前 4 分钟很稳，但 5~8 分钟开始余钱破千、忘记补 BG、忘记接二攻二防。本流程带你用最扎实的 3 矿满采 10BG + 双VR不朽白球冲锋叉，练到 8:00 稳定 155~175 人口直接 A 穿电脑！',
-    coreGoal: '6:00 达到 62+ 农民，7:00 达到 130+ 人口，8:00 稳定突破 155~175 人口且余矿 < 400、+2攻在研',
+    coreGoal: '6:00 达到 64+ 农民，7:00 达到 130+ 人口，8:00 稳定突破 155~175 人口且余矿 < 400、+2攻在研',
     steps: [
       {
         id: 'drill8-1',
@@ -2120,7 +2120,7 @@ export const EXTRA_PROTOSS_BUILDS: BuildOrder[] = [
       {
         id: 'drill8-4',
         timeSec: 240,
-        supply: 46,
+        supply: 48,
         title: '📊 4:00 打卡：拍三矿基地 + 双锻炉 (2x BF) + 补二矿两座气矿',
         detail: '检查农民数 ≥ 40！三矿落地后立刻编入 4 队，三基地齐发补农民。',
         category: 'build',
@@ -2157,14 +2157,14 @@ export const EXTRA_PROTOSS_BUILDS: BuildOrder[] = [
         title: '📊 6:00 打卡：农民应达 64~68 满采！开始卡 CD 狂刷冲锋叉 + 合白球',
         detail: '三矿满采后（66~70 农）可停农或拍四矿继续运营，双 VR 不朽 + 10 BG 冲锋叉白球全力转化兵力！',
         category: 'macro',
-        tts: '6分钟打卡！检查农民达到66个满采，10BG卡CD狂刷冲锋叉和白球',
+        tts: '6分钟打卡！检查农民达到64个以上，10BG卡CD狂刷冲锋叉和白球',
         advanceWarnSec: 6,
         critical: true,
       },
       {
         id: 'drill8-8',
         timeSec: 415,
-        supply: 132,
+        supply: 130,
         title: '📊 7:00 打卡：+1/+1 完成立刻接 +2/+2！造 1 架折跃棱镜 + 拍四矿',
         detail: '攻防绝不断档！1 攻 1 防完成的瞬间立刻点下 2 攻 2 防并拍星空加速！',
         category: 'upgrade',
@@ -2175,7 +2175,7 @@ export const EXTRA_PROTOSS_BUILDS: BuildOrder[] = [
       {
         id: 'drill8-9',
         timeSec: 480,
-        supply: 165,
+        supply: 155,
         title: '🏆 8:00 毕业验收：总人口 ≥ 155？+2/+2 研究中？余矿 < 400？全军 A 穿电脑！',
         detail: '如果你能在 8:00 稳定做到 155~175 人口、不朽白球冲锋叉成海且钱花得干干净净，你的纯运营基本功已经超越国服/韩服白金甚至钻石门槛！',
         category: 'timing',

@@ -1,3 +1,4 @@
+import { raceOf } from './races.ts';
 import type { BuildOrder, BuildStep, KeyUpgradeItem } from '../types/coach';
 import { DEFAULT_PROTOSS_BUILDS } from './defaultBuilds.ts';
 
@@ -103,7 +104,7 @@ function customObjectives(step: BuildStep): Objective[] {
   return result;
 }
 
-export type CheckpointIconName = Building | 'warp' | 'blink' | 'charge' | 'storm' | 'lance' | 'glaives'
+export type CheckpointIconName = Building | 'depot' | 'factory' | 'starport' | 'hatch' | 'pool' | 'tech' | 'orbital' | 'stim' | 'speed' | 'lair' | 'warp' | 'blink' | 'charge' | 'storm' | 'lance' | 'glaives'
   | 'groundAttack' | 'groundArmor' | 'airAttack' | 'airArmor' | 'shields'
   | 'observer' | 'immortal' | 'prism' | 'mothership' | 'gateway' | 'minerals' | 'research';
 
@@ -118,6 +119,21 @@ export interface Checkpoint {
 }
 
 export function buildingCheckpoints(build: BuildOrder): Checkpoint[] {
+  const race = raceOf(build);
+  if (race !== 'P') {
+    const rules: [string, RegExp, CheckpointIconName][] = race === 'T'
+      ? [['兵营',/下兵营/,'depot'], ['二矿',/二矿指挥中心/,'orbital'], ['重工厂',/重工厂/,'factory'],
+         ['星港',/星港开工/,'starport'], ['三矿',/^(?:增至 3 兵营，补|开)?三矿/,'orbital'],
+         ['工程站',/工程站/,'depot'], ['军械库',/军械库/,'factory']]
+      : [['二矿',/二矿孵化场/,'hatch'], ['分裂池',/分裂池/,'pool'], ['三矿',/^(?:(?:下|开)|确认安全后拍)?三矿(?:、|，|孵化场|$)/,'hatch'],
+         ['蟑螂巢',/蟑螂巢/,'tech'], ['毒爆巢',/毒爆巢/,'pool'], ['进化腔',/进化腔/,'lair'],
+         ['飞龙塔',/飞龙塔/,'tech'], ['刺蛇巢',/刺蛇巢/,'tech'], ['虫洞',/虫洞网络/,'pool'], ['四矿',/^(?:开)?四矿/,'hatch']];
+    const steps = [...build.steps].sort((a,b) => a.timeSec - b.timeSec);
+    return rules.flatMap(([label, pattern, icon]) => {
+      const step = steps.find(s => !['scout','timing'].includes(s.category) && pattern.test(s.title.split(' · ')[0]));
+      return step ? [{id:'bldg-'+build.id+'-'+label, name:label, label, icon, targetSec:step.timeSec}] : [];
+    }).sort((a,b) => a.targetSec - b.targetSec);
+  }
   const found = new Map<Building, Checkpoint>();
   for (const step of [...build.steps].sort((a, b) => a.timeSec - b.timeSec)) {
     const original = originalSteps.get(step.id);
@@ -146,6 +162,13 @@ type Visual = Pick<Checkpoint, 'icon' | 'label' | 'secondary'>;
 
 export function upgradeVisual(name: string): Visual {
   const text = (name || '').replace(/\s+/g, '');
+  if (/星轨/.test(text)) return { icon: 'orbital', label: name };
+  if (/兴奋剂/.test(text)) return { icon: 'stim', label: name };
+  if (/战斗盾牌/.test(text)) return { icon: 'shields', label: name };
+  if (/提速狗|蟑螂提速|毒爆提速/.test(text)) return { icon: 'speed', label: name };
+  if (/二本虫穴|三本主巢/.test(text)) return { icon: 'lair', label: name };
+  if (/刺蛇射程/.test(text)) return { icon: 'lance', label: name };
+  if (/女妖隐形/.test(text)) return { icon: 'starport', label: name };
   if (/折跃门|warpgate|^WG$/i.test(text)) return { icon: 'warp', label: '折跃门' };
   if (/闪烁|闪追|blink/i.test(text)) {
     return /冲锋|charge/i.test(text) ? { icon: 'blink', secondary: 'charge', label: '闪烁/冲锋' }
@@ -175,7 +198,7 @@ export function upgradeVisual(name: string): Visual {
   const attack = /攻|weapon|attack/i.test(text);
   const armor = /防|护甲|armor/i.test(text);
   if (attack || armor) {
-    const air = /空军|空中|air/i.test(text);
+    const air = /空军|空中|飞龙|air/i.test(text);
     const level = text.match(/\+([123])/)?.[1];
     return {
       icon: attack ? (air ? 'airAttack' : 'groundAttack') : (air ? 'airArmor' : 'groundArmor'),

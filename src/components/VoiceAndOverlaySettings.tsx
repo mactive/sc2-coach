@@ -108,7 +108,7 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
               }
               className="accent-emerald-400"
             />
-            程序启动时自动从云端拉取最新预设战术与默认配置（不覆盖本机 API Key）
+            选择种族后自动同步三族预设，保留本地编辑的运营目标和 API Key
           </label>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -121,12 +121,12 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
               {cloudSyncing ? '同步中...' : '拉取并合并（保留自定义）'}
             </button>
             <button
-              onClick={() => onPullCloud('overwrite')}
+              onClick={() => { if (window.confirm('用云端预设覆盖三族战术和本地运营目标？')) onPullCloud('overwrite'); }}
               disabled={cloudSyncing}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 disabled:opacity-50"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              完全覆盖为云端预设
+              全部种族恢复为云端预设
             </button>
             <button
               onClick={onPushCloud}
@@ -162,7 +162,7 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
           <button
             onClick={() =>
               voiceService.speak(
-                '16人口下第一个BG，立刻派农民去对面侦查，记得持续补农民！',
+                '运营自查，检查农民、产能建筑和军队人口。',
                 settings.voice,
                 'urgent'
               )
@@ -247,7 +247,7 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
               onChange={(e) => onUpdateVoice({ speakMacroLoops: e.target.checked })}
               className="accent-emerald-400"
             />
-            播报补农/加速/水晶循环
+            播报运营目标和循环提醒
           </label>
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input
@@ -356,7 +356,7 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
                 }
                 className="accent-cyan-400"
               />
-              开局自动按对手种族切换 PvT/PvZ/PvP 战术
+              开局按对手切换战术（基础训练除外）
             </label>
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
               <input
@@ -383,7 +383,7 @@ export const VoiceAndOverlaySettings: React.FC<VoiceAndOverlaySettingsProps> = (
                 onChange={(e) => onUpdateOverlay({ showMacroBar: e.target.checked })}
                 className="accent-emerald-400"
               />
-              显示补农运营条
+              显示运营目标和循环提醒
             </label>
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
               <input

@@ -9,10 +9,13 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { Matchup, Sc2GameState } from '../types/coach';
+import { matchups } from '../data/races';
+import { BuildOrder, Race, Matchup, Sc2GameState } from '../types/coach';
 import { formatGameTime } from '../utils/time';
 
 interface SimulatorBarProps {
+  build: BuildOrder;
+  race: Race;
   gameState: Sc2GameState;
   simRunning: boolean;
   simSpeed: number;
@@ -25,16 +28,8 @@ interface SimulatorBarProps {
   onStartLivePolling: () => void;
 }
 
-const QUICK_JUMPS = [
-  { label: '0:15 开局', sec: 15 },
-  { label: '1:20 二矿', sec: 80 },
-  { label: '2:10 折跃门', sec: 130 },
-  { label: '3:45 防骚扰', sec: 225 },
-  { label: '4:50 一波预警', sec: 290 },
-];
-
 export const SimulatorBar: React.FC<SimulatorBarProps> = ({
-  gameState,
+  build, race, gameState,
   simRunning,
   simSpeed,
   simMatchup,
@@ -45,10 +40,13 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
   onChangeSimMatchup,
   onStartLivePolling,
 }) => {
+  const rows = build.practiceTargets ?? [];
+  const end = Math.max(480,...rows.map(t => t.timeSec), ...build.steps.map(s => s.timeSec), ...build.keyUpgrades.map(u => u.targetSec));
+  const jumps = rows.filter((_,i) => i === rows.length - 1 || i % Math.ceil(rows.length/4) === 0);
   const isLive = gameState.source === 'sc2-live';
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
+    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2 flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Connection Status */}
         <div className="flex items-center gap-3">
@@ -72,8 +70,8 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
               {isLive
                 ? `SC2 官方 API 已连接 (${gameState.detectedMatchup ?? '检测中'})`
                 : gameState.source === 'simulator'
-                ? `SC2 对局模拟器 (${simMatchup})`
-                : '未检测到本地 SC2 (localhost:6119)'}
+                ? `模拟 · ${simMatchup === 'Custom' ? '运营练习' : simMatchup}`
+                : '等待对局'}
             </span>
           </div>
 
@@ -92,7 +90,7 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
         {/* Simulator Controls */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center rounded-lg bg-slate-950 border border-slate-800 p-0.5 text-xs">
-            {(['PvT', 'PvZ', 'PvP'] as Matchup[]).map((m) => (
+            {([...matchups(race), 'Custom'] as Matchup[]).map((m) => (
               <button
                 key={m}
                 onClick={() => onChangeSimMatchup(m)}
@@ -102,13 +100,13 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {m}
+                {m === 'Custom' ? '运营练习' : m}
               </button>
             ))}
           </div>
 
           <button
-            onClick={onToggleSimRun}
+            disabled={isLive} onClick={onToggleSimRun}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
               simRunning
                 ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
@@ -116,11 +114,11 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
             }`}
           >
             {simRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            {simRunning ? '暂停模拟 (F7)' : '启动模拟对局 (F7)'}
+            {simRunning ? '暂停 F7' : '开始练习 F7'}
           </button>
 
           <button
-            onClick={onResetSim}
+            disabled={isLive} onClick={onResetSim}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -154,20 +152,20 @@ export const SimulatorBar: React.FC<SimulatorBarProps> = ({
         <input
           type="range"
           min={0}
-          max={480}
+          max={end} disabled={isLive}
           step={1}
-          value={Math.min(480, Math.floor(gameState.displayTime))}
+          value={Math.min(end, Math.floor(gameState.displayTime))}
           onChange={(e) => onSeekSim(Number(e.target.value))}
           className="flex-1 accent-amber-400 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
         />
         <div className="flex items-center gap-1.5 flex-wrap">
-          {QUICK_JUMPS.map((j) => (
+          {jumps.map((j) => (
             <button
-              key={j.label}
-              onClick={() => onSeekSim(j.sec)}
+              key={j.timeSec} disabled={isLive}
+              onClick={() => onSeekSim(j.timeSec)}
               className="px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700/80 transition"
             >
-              {j.label}
+              {formatGameTime(j.timeSec)}
             </button>
           ))}
         </div>

@@ -1,3 +1,6 @@
+import { RACES, raceOf } from '../data/races';
+import type { Race } from '../types/coach';
+import { currentTarget, describeTarget } from '../data/practice';
 import { BuildOrder, VisionAnalysisResult, VisionSettings } from '../types/coach';
 import { formatGameTime } from '../utils/time';
 import { invokeVisionProxy, isTauriEnv } from './tauriBridge';
@@ -7,6 +10,7 @@ function buildContextUserPrompt(
   gameTimeSec: number,
   build: BuildOrder | undefined
 ): string {
+  const goal = currentTarget(build?.practiceTargets ?? [], gameTimeSec);
   const upcomingSteps = build
     ? build.steps
         .filter((s) => s.timeSec >= gameTimeSec - 15 && s.timeSec <= gameTimeSec + 75)
@@ -20,6 +24,8 @@ function buildContextUserPrompt(
 【当前对局上下文】
 - 当前游戏时间：${formatGameTime(gameTimeSec)}
 - 正在执行的战术：${build ? `${build.matchup} - ${build.name}` : '未指定'}
+- 我方种族：${build ? RACES[raceOf(build)].name : '未知'}
+- 运营参考（非实测数据，画面无法确认时请说明）：${build && goal ? formatGameTime(goal.timeSec) + ' ' + describeTarget(build,goal) + '，' + goal.buildings + '，' + goal.army : '无'}
 - 战术核心目标：${build?.coreGoal ?? '稳健运营'}
 - 近期战术节点：
 ${upcomingSteps || '已进入中后期自由运营阶段'}`;
@@ -205,7 +211,7 @@ export async function analyzeGameScreenshot(params: {
  */
 export function generateMockSc2Screenshot(
   gameTimeSec: number,
-  matchup: string
+  matchup: string, race: Race
 ): string {
   const canvas = document.createElement('canvas');
   canvas.width = 960;
@@ -221,8 +227,9 @@ export function generateMockSc2Screenshot(
   ctx.fillStyle = '#16253a';
   ctx.fillRect(40, 40, 880, 350);
 
-  // Protoss Nexus & Pylons
-  ctx.fillStyle = '#eab308';
+  ctx.fillStyle = {P:'#eab308',T:'#5689cf',Z:'#9856cf'}[race];
+  ctx.font = 'bold 14px monospace';
+  ctx.fillText(RACES[race].english, 230, 260);
   ctx.beginPath();
   ctx.arc(260, 200, 38, 0, Math.PI * 2);
   ctx.fill();
@@ -244,11 +251,11 @@ export function generateMockSc2Screenshot(
   ctx.fillStyle = '#fca5a5';
   ctx.font = 'bold 14px monospace';
   const enemyLabel =
-    matchup === 'PvT'
+    matchup.endsWith('vT')
       ? 'Enemy: 2x Barracks (TechLab) + Starport'
-      : matchup === 'PvZ'
+      : matchup.endsWith('vZ')
       ? 'Enemy: Roach Warren + Ravagers'
-      : 'Enemy: Dark Shrine / 3x Gate';
+      : matchup === 'Custom' ? 'Training opponent' : 'Enemy: Dark Shrine / 3x Gate';
   ctx.fillText(enemyLabel, 560, 125);
 
   // Top-right SC2 Resource & Supply HUD

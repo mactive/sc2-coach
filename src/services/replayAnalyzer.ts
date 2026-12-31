@@ -259,7 +259,7 @@ function summarizeOpponentStrategy(
   if (dt !== null) tags.push(`隐刀塔 ${formatGameTime(dt)}`);
   if (vs !== null) tags.push(`飞机场 ${formatGameTime(vs)}`);
   if (vr !== null) tags.push(`机械台 ${formatGameTime(vr)}`);
-  return `神族内战：${tags.join(' · ')}`;
+  return `神族：${tags.join(' · ')}`;
 }
 
 export interface ParsedReplayRaw {
@@ -528,15 +528,16 @@ export function parseSc2Replay(
 
 export function buildReplayReport(
   raw: ParsedReplayRaw,
-  preferredPlayerId?: number
+  preferredPlayerId?: number,
+  preferredRace = 'Protoss'
 ): ReplayAnalysisReport {
-  // Choose focus player: preferred -> first human Protoss -> first Protoss -> first player
+  // Choose focus player: preferred -> human of the selected race -> selected race -> first player
   const focusPlayer =
     (preferredPlayerId
       ? raw.players.find((p) => p.playerId === preferredPlayerId)
       : undefined) ??
-    raw.players.find((p) => p.race === 'Protoss' && p.isHuman) ??
-    raw.players.find((p) => p.race === 'Protoss') ??
+    raw.players.find((p) => p.race === preferredRace && p.isHuman) ??
+    raw.players.find((p) => p.race === preferredRace) ??
     raw.players[0];
 
   if (!focusPlayer) {
@@ -548,16 +549,8 @@ export function buildReplayReport(
       (p) => p.playerId !== focusPlayer.playerId && p.teamId !== focusPlayer.teamId
     ) ?? raw.players.find((p) => p.playerId !== focusPlayer.playerId) ?? null;
 
-  const matchup: ReplayAnalysisReport['matchup'] =
-    focusPlayer.race === 'Protoss'
-      ? opponent?.race === 'Terran'
-        ? 'PvT'
-        : opponent?.race === 'Zerg'
-        ? 'PvZ'
-        : opponent?.race === 'Protoss'
-        ? 'PvP'
-        : 'Other'
-      : 'Other';
+  const matchup = (opponent && opponent.race !== 'Unknown' && focusPlayer.race !== 'Unknown'
+    ? focusPlayer.race[0] + 'v' + opponent.race[0] : 'Other') as ReplayAnalysisReport['matchup'];
 
   const playerStats = raw.statsByPlayer.get(focusPlayer.playerId) ?? [];
   const opponentStats = opponent ? raw.statsByPlayer.get(opponent.playerId) ?? [] : [];
@@ -586,6 +579,8 @@ export function buildReplayReport(
     .map((e) => e.timeSec);
 
   const expTargets =
+    focusPlayer.race === 'Terran' ? { nat: [95,140], third: [250,375], fourth: [420,560] } :
+    focusPlayer.race === 'Zerg' ? { nat: [45,85], third: [145,230], fourth: [330,460] } :
     matchup === 'PvZ'
       ? { nat: [80, 98], third: [220, 275], fourth: [420, 495] }
       : matchup === 'PvP'
@@ -599,9 +594,9 @@ export function buildReplayReport(
   ];
 
   // 2. Probe benchmarks
-  const probesAt4m = getStatAtTime(playerStats, 240)?.workers ?? null;
-  const probesAt5m = getStatAtTime(playerStats, 300)?.workers ?? null;
-  const probesAt6m = getStatAtTime(playerStats, 360)?.workers ?? null;
+  const probesAt4m = raw.durationSec < 240 ? null : getStatAtTime(playerStats, 240)?.workers ?? null;
+  const probesAt5m = raw.durationSec < 300 ? null : getStatAtTime(playerStats, 300)?.workers ?? null;
+  const probesAt6m = raw.durationSec < 360 ? null : getStatAtTime(playerStats, 360)?.workers ?? null;
   const maxProbes = playerStats.reduce((m, s) => Math.max(m, s.workers), 0);
 
   // 3. Supply blocks (using 10s snapshot intervals)
@@ -703,7 +698,7 @@ export function buildReplayReport(
       severity: 'warning',
       category: '开矿',
       title: `二矿偏晚 (${formatGameTime(natCheck.actualSec!)})`,
-      detail: `2026 ${matchup} 标准二矿时间为 ${formatGameTime(natCheck.targetMinSec)}–${formatGameTime(natCheck.targetMaxSec)}，本次${natCheck.deltaText}。除非防对手极限狗招，否则二矿越晚前期经济雪球越吃亏。`,
+      detail: `${matchup} 建议二矿时间为 ${formatGameTime(natCheck.targetMinSec)}–${formatGameTime(natCheck.targetMaxSec)}，本次${natCheck.deltaText}。除非防对手极限狗招，否则二矿越晚前期经济雪球越吃亏。`,
     });
   }
   const thirdCheck = expansions[1];
@@ -715,12 +710,12 @@ export function buildReplayReport(
       title: thirdCheck.actualSec
         ? `三矿明显偏晚 (${formatGameTime(thirdCheck.actualSec)})`
         : '中盘未开出三矿',
-      detail: `2026 标准三矿窗口为 ${formatGameTime(thirdCheck.targetMinSec)}–${formatGameTime(thirdCheck.targetMaxSec)}（${thirdCheck.deltaText}）。若非执行两矿极限一波，三矿拖过 5:30 很容易被对手经济压死。`,
+      detail: `建议三矿窗口为 ${formatGameTime(thirdCheck.targetMinSec)}–${formatGameTime(thirdCheck.targetMaxSec)}（${thirdCheck.deltaText}）。若非执行两矿极限一波，三矿拖过 5:30 很容易被对手经济压死。`,
     });
   }
 
   // Probe count checks
-  const target5m = matchup === 'PvP' ? 42 : 48;
+  const target5m = focusPlayer.race === 'Terran' ? 40 : matchup === 'PvP' ? 42 : 48;
   if (probesAt5m !== null && probesAt5m < target5m) {
     const diff = target5m - probesAt5m;
     score -= Math.min(20, diff * 2);
@@ -733,7 +728,7 @@ export function buildReplayReport(
           ? `检测到 ${probeGaps.length} 次明显断农空窗，最长一次在 ${formatGameTime(
               probeGaps[0].startSec
             )}–${formatGameTime(probeGaps[0].endSec)}（停工 ${probeGaps[0].durationSec} 秒）。`
-          : '请养成每 18 秒按 4-E 盲补农民的肌肉记忆。'
+          : '按战术检查补农节奏，计划停农或遭到骚扰时单独复盘。'
       }`,
     });
   } else if (probesAt5m !== null) {
@@ -741,7 +736,7 @@ export function buildReplayReport(
       severity: 'good',
       category: '农民',
       title: `5:00 农民达标 (${probesAt5m} 农)`,
-      detail: `前期农民节奏非常扎实，达到 2026 ${matchup} 天梯基准线（≥${target5m}）。`,
+      detail: `前期农民节奏非常扎实，达到 ${matchup} 练习参考线（≥${target5m}）。`,
     });
   }
 
@@ -758,14 +753,14 @@ export function buildReplayReport(
       severity: totalSupplyBlockSec >= 45 ? 'critical' : 'warning',
       category: '卡人口',
       title: `累计卡人口约 ${totalSupplyBlockSec} 秒`,
-      detail: `卡人口直接导致基地停产农民、BG 刷不出兵！主要卡点：${topBlocks}。建议中盘 6BG+ 每次刷兵前直接「双拍水晶」。`,
+      detail: `卡人口会影响补农和出兵。主要卡点：${topBlocks}。在下一轮生产前预留人口。`,
     });
   } else if (raw.durationSec >= 240) {
     issues.push({
       severity: 'good',
       category: '卡人口',
       title: `人口控制极佳（仅卡约 ${totalSupplyBlockSec} 秒）`,
-      detail: '水晶节奏把控出色，几乎没有出现严重卡人口断档。',
+      detail: '人口节奏把控出色，几乎没有出现严重卡人口断档。',
     });
   }
 
@@ -777,7 +772,7 @@ export function buildReplayReport(
       category: '花钱',
       title: `前中期平均余矿偏高 (${avgUnspentMineralsEarly} 晶体矿)`,
       detail:
-        '1:30–7:30 平均余矿超过 500 说明产兵建筑(BG/VR)数量不足或刷兵 CD 没卡紧。余矿一旦过 600，立刻一次性补 2~3 座 BG 或拍分矿！',
+        '检查产能利用率和扩张计划，虫族还需检查注卵与幼虫分配。',
     });
   }
 
@@ -937,7 +932,7 @@ export async function requestAiReplayReview(
     opponentUpgrades: report.opponentUpgrades.map((u) => `[${formatGameTime(u.timeSec)}] ${u.zhName}`),
   };
 
-  const prompt = `你是星际争霸2 (LotV 2026 Patch 5.0.15) 宗师级神族复盘教练。
+  const prompt = `你是星际争霸2 (LotV 2026 Patch 5.0.15) 复盘教练，请按 ${report.matchup} 的我方种族分析。
 下面是从玩家真实 .SC2Replay 录像中提取的精确对局数据，请你给出直击要害、可直接执行的中文复盘报告：
 1. **本局胜负关键转折点**（结合对手建筑/科技与我方掉农、战损比判断输赢根因）
 2. **前 6 分钟运营核心短板**（精准点评开矿、断农空窗、卡人口与余矿问题）

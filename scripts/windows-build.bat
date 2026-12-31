@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 echo ===================================================
-echo   SC2 Protoss Coach - Windows 打包 .exe / .msi
+echo   SC2 Coach - Windows 打包 .exe / .msi
 echo ===================================================
 
 where node >nul 2>nul

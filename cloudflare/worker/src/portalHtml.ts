@@ -8,7 +8,7 @@ export function renderPortalHtml(meta: {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SC2 神族宗师战术与 2026 运营基准站 — sc2.macmeng.com</title>
+  <title>SC2 Coach · 三族战术与运营练习 — sc2.macmeng.com</title>
   <style>
     :root {
       --bg: #060a13;
@@ -251,34 +251,34 @@ export function renderPortalHtml(meta: {
     <!-- Hero -->
     <header class="hero">
       <div class="hero-left">
-        <div class="emblem">P</div>
+        <div class="emblem">SC</div>
         <div>
           <h1>
-            SC2 神族宗师战术与 2026 运营基准站
+            SC2 Coach · 三族战术与运营练习
             <span class="badge-patch">Patch 5.0.15 · 2026 Meta</span>
           </h1>
-          <p>以神族 (Protoss) 为主族视角 · 2/3/4矿开矿基准 · 农民与攻防标准 · 实时同步云端战术库 · 全种族兵种克制与建筑侦查密码</p>
+          <p>神族 · 人族 · 虫族　按对局查看农民、建筑和军队人口目标，桌面端同步练习。</p>
         </div>
       </div>
       <div class="hero-meta">
         <span class="stat-pill" id="cloud-stat">KV 云端 v${meta.version} · ${meta.buildCount} 套战术</span>
-        <a class="api-link" href="/api/bundle" target="_blank">JSON API (/api/bundle)</a>
+        <a class="api-link" href="/api/v2/bundle" target="_blank">JSON API (/api/v2/bundle)</a>
         <a class="api-link" href="/api/guide" target="_blank">数据接口 (/api/guide)</a>
       </div>
     </header>
 
     <!-- Primary Tabs -->
     <nav class="tabs">
-      <button class="tab-btn active" data-tab="macro">📊 2026 运营基准</button>
+      <button class="tab-btn" data-tab="macro">📊 神族运营基准</button>
       <button class="tab-btn" data-tab="drills">🏋️ 基本功与人机训练</button>
       <button class="tab-btn" data-tab="cheese">🚨 反狗招急救手册</button>
-      <button class="tab-btn" data-tab="builds">⚔️ 云端实战战术 (<span id="tab-build-count">${meta.buildCount}</span>套)</button>
+      <button class="tab-btn active" data-tab="builds">⚔️ 云端实战战术 (<span id="tab-build-count">${meta.buildCount}</span>套)</button>
       <button class="tab-btn" data-tab="counters">🛡️ 兵种克制表</button>
       <button class="tab-btn" data-tab="buildings">🏛️ 建筑与侦查密码</button>
     </nav>
 
     <!-- TAB 1: 2026 MACRO BENCHMARKS -->
-    <section id="panel-macro"></section>
+    <section id="panel-macro" class="hidden"></section>
 
     <!-- TAB 2: MACRO FUNDAMENTALS & VS-AI DRILLS -->
     <section id="panel-drills" class="hidden"></section>
@@ -287,7 +287,7 @@ export function renderPortalHtml(meta: {
     <section id="panel-cheese" class="hidden"></section>
 
     <!-- TAB 4: CLOUD BUILDS -->
-    <section id="panel-builds" class="hidden"></section>
+    <section id="panel-builds"></section>
 
     <!-- TAB 5: UNIT COUNTERS -->
     <section id="panel-counters" class="hidden"></section>
@@ -296,14 +296,14 @@ export function renderPortalHtml(meta: {
     <section id="panel-buildings" class="hidden"></section>
 
     <footer>
-      <span>SC2 Protoss Coach 云端主站 · 部署于 Cloudflare Workers + KV (sc2.macmeng.com)</span>
-      <span>Windows 桌面悬浮教练启动自动同步本站点战术库 · 更新时间：<span id="footer-updated">${meta.updatedAt}</span></span>
+      <span>SC2 Coach 云端主站 · 部署于 Cloudflare Workers + KV (sc2.macmeng.com)</span>
+      <span>Windows 与 macOS 桌面教练启动自动同步本站点战术库 · 更新时间：<span id="footer-updated">${meta.updatedAt}</span></span>
     </footer>
   </div>
 
   <script>
     const state = {
-      tab: 'macro',
+      tab: 'builds',
       macroMatchup: 'PvT',
       cheeseRace: 'ALL',
       cheeseSearch: '',
@@ -343,7 +343,7 @@ export function renderPortalHtml(meta: {
     async function init() {
       const [guideRes, bundleRes] = await Promise.all([
         fetch('/api/guide').then(r => r.json()),
-        fetch('/api/bundle').then(r => r.json()),
+        fetch('/api/v2/bundle').then(r => r.ok ? r.json() : fetch('/api/bundle').then(v => v.json())),
       ]);
       state.guide = guideRes;
       state.bundle = bundleRes;
@@ -639,33 +639,29 @@ export function renderPortalHtml(meta: {
         if (q && !(b.name + ' ' + b.summary + ' ' + b.coreGoal).toLowerCase().includes(q)) return false;
         return true;
       });
-      const current = filtered.find(b => b.id === state.selectedBuildId) || filtered[0] || all[0];
+      const current = filtered.find(b => b.id === state.selectedBuildId) || filtered[0];
       if (current) state.selectedBuildId = current.id;
 
-      const counts = {
-        ALL: all.length,
-        PvT: all.filter(b => b.matchup === 'PvT').length,
-        PvZ: all.filter(b => b.matchup === 'PvZ').length,
-        PvP: all.filter(b => b.matchup === 'PvP').length,
-        Custom: all.filter(b => b.matchup === 'Custom').length,
-      };
+      const filters = ['ALL', 'PvT','PvZ','PvP','TvP','TvT','TvZ','ZvP','ZvT','ZvZ','Custom'];
+      const counts = Object.fromEntries(filters.map(m => [m, m === 'ALL' ? all.length : all.filter(b => b.matchup === m).length]));
+      const columns = current && ({T:['SCV','基地','兵营'],Z:['工蜂','孵化场','虫后']}[current.race] || ['农民','基地','BG']);
 
       el.innerHTML = \`
         <div class="filter-bar">
           <div class="pill-group">
-            \${['ALL', 'PvT', 'PvZ', 'PvP', 'Custom'].map(m => \`
+            \${filters.map(m => \`
               <button class="pill-btn \${state.buildFilter === m ? 'active' : ''}" onclick="setBuildFilter('\${m}')">
-                \${m === 'ALL' ? '全部战术' : m === 'Custom' ? '人机训练' : m} (\${counts[m]})
+                \${m === 'ALL' ? '全部战术' : m === 'Custom' ? '基础训练' : m} (\${counts[m]})
               </button>
             \`).join('')}
           </div>
-          <input class="search-input" placeholder="搜索战术（如：先知、隐刀、野VR、猛男流、巨像）..." value="\${esc(state.buildSearch)}" oninput="setBuildSearch(this.value)" />
+          <input class="search-input" placeholder="搜索战术（如：先知、坦克、空投、蟑螂、飞龙）..." value="\${esc(state.buildSearch)}" oninput="setBuildSearch(this.value)" />
         </div>
 
         <div class="builds-layout">
           <div class="build-list">
             \${filtered.map(b => \`
-              <button class="build-item \${current && b.id === current.id ? 'active' : ''}" onclick="selectBuild('\${esc(b.id)}')">
+              <button class="build-item \${current && b.id === current.id ? 'active' : ''}" data-id="\${esc(b.id)}" onclick="selectBuild(this.dataset.id)">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
                   <span class="tag tag-cyan" style="margin:0">\${esc(b.matchup)}</span>
                   <span class="tag tag-gold" style="margin:0">\${esc(b.difficulty || '标准天梯')}</span>
@@ -690,6 +686,14 @@ export function renderPortalHtml(meta: {
                   <strong>🎯 核心目标：</strong>\${esc(current.coreGoal)}
                 </div>
               </div>
+
+              \${current.practiceTargets?.length ? \`
+                <div class="card" style="margin-bottom:14px;overflow:auto">
+                  <div class="card-title">运营练习 · 按游戏时间自查</div>
+                  <table><thead><tr><th>时间</th>\${columns.map(c => '<th>'+c+'</th>').join('')}<th>军队人口</th><th>建筑与兵力</th></tr></thead>
+                  <tbody>\${current.practiceTargets.map(t => \`<tr><td class="mono text-cyan">\${fmtTime(t.timeSec)}</td><td>\${t.workers}</td><td>\${t.bases}</td><td>\${t.production}</td><td>\${t.armySupply}</td><td>\${esc(t.buildings)}<br>\${esc(t.army)}</td></tr>\`).join('')}</tbody></table>
+                </div>
+              \` : ''}
 
               <div class="card" style="margin-bottom:14px">
                 <div class="card-title" style="margin-bottom:10px">⏱️ 完整战术时间轴流程</div>
@@ -893,7 +897,7 @@ export function renderPortalHtml(meta: {
     });
 
     init().catch(err => {
-      document.getElementById('panel-macro').innerHTML =
+      document.getElementById('panel-builds').innerHTML =
         '<div class="card text-rose">加载云端数据失败：' + esc(err.message) + '</div>';
     });
   </script>

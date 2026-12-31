@@ -1,3 +1,5 @@
+import { PracticeHud } from './PracticePanel';
+import { RACES, raceOf } from '../data/races';
 import React, { useMemo } from 'react';
 import {
   AlertTriangle,
@@ -170,7 +172,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       >
         <div className="flex items-center gap-2 min-w-0">
           <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-xs tracking-wide shrink-0">
-            {build?.matchup ?? 'Pv?'}
+            {build?.matchup === 'Custom' ? RACES[raceOf(build)].name + '练习' : build?.matchup}
           </span>
           <div className="flex items-center gap-1.5 text-xs text-slate-300 truncate">
             <span className={`w-2 h-2 rounded-full shrink-0 ${sourceDotColor}`} />
@@ -267,6 +269,9 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           </div>
         )}
 
+        {settings.overlay.showMacroBar && build && (
+          <PracticeHud build={build} now={nowSec} completed={completedUpgrades} onToggle={id => onToggleUpgrade?.(id)} />
+        )}
         {settings.overlay.showCheckpoints && build && (
           <CheckpointBoard
             build={build}

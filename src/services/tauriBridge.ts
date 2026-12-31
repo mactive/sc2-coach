@@ -65,10 +65,10 @@ export async function captureGameScreen(maxWidth = 1280): Promise<string> {
   return invoke<string>('capture_screen_base64', { maxWidth });
 }
 
-export async function pollSc2ClientApi(): Promise<Sc2GameState | null> {
+export async function pollSc2ClientApi(preferredRace: string): Promise<Sc2GameState | null> {
   if (!isTauriEnv()) return null;
   const { invoke } = await import('@tauri-apps/api/core');
-  return invoke<Sc2GameState | null>('poll_sc2_client_api');
+  return invoke<Sc2GameState | null>('poll_sc2_client_api', { preferredRace });
 }
 
 export async function invokeVisionProxy(payload: {
